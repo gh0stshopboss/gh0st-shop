@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>gh0st商城</title>
+<style>
+:root{
+  --bg:#0a0c14; --bg2:#121627; --card:#181e33; --line:#2a3352;
+  --txt:#eef1ff; --muted:#9aa3c7; --acc:#7c5cff; --acc2:#00e5cc;
+  --ok:#22c55e; --warn:#f59e0b; --bad:#ef4444;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Noto Sans TC",system-ui,-apple-system,"Microsoft JhengHei",sans-serif;background:radial-gradient(1000px 500px at 20% -10%,#2a1e6b55,transparent),radial-gradient(800px 400px at 90% 0%,#00e5cc22,transparent),var(--bg);color:var(--txt);min-height:100vh}
+a{color:inherit}
+header{position:sticky;top:0;z-index:10;backdrop-filter:blur(12px);background:#0a0c14cc;border-bottom:1px solid var(--line)}
+.nav{max-width:1100px;margin:0 auto;padding:14px 18px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:10px;font-weight:900;font-size:20px;letter-spacing:.5px}
+.logo .ghost{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:linear-gradient(135deg,var(--acc),var(--acc2));font-size:22px}
+.badge{font-size:12px;color:#0a0c14;background:var(--acc2);padding:3px 8px;border-radius:99px;font-weight:800}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-left:auto}
+.tabs button{border:1px solid var(--line);background:var(--bg2);color:var(--txt);padding:9px 14px;border-radius:99px;cursor:pointer;font-weight:700}
+.tabs button.active,.tabs button:hover{background:var(--acc);border-color:var(--acc)}
+.wrap{max-width:1100px;margin:0 auto;padding:22px 18px 80px}
+.hero{background:linear-gradient(135deg,#1b1440,#0e2b2b);border:1px solid var(--line);border-radius:20px;padding:26px;display:grid;grid-template-columns:1.2fr .8fr;gap:18px;align-items:center}
+@media(max-width:760px){.hero{grid-template-columns:1fr}}
+.hero h1{margin:0 0 8px;font-size:32px}
+.hero p{color:var(--muted);margin:6px 0 14px;line-height:1.7}
+.btn{border:0;border-radius:12px;padding:12px 16px;font-weight:900;cursor:pointer}
+.btn-p{background:linear-gradient(135deg,var(--acc),#4f8cff);color:white}
+.btn-g{background:#222a48;color:var(--txt);border:1px solid var(--line)}
+.btn-o{background:transparent;border:1px dashed var(--acc2);color:var(--acc2)}
+.row{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px;margin-top:16px}
+.card{background:linear-gradient(180deg,#1a2140,#141a30);border:1px solid var(--line);border-radius:18px;overflow:hidden;display:flex;flex-direction:column}
+.card img{width:100%;height:150px;object-fit:cover;background:#0d1122}
+.card .bd{padding:14px;display:flex;flex-direction:column;gap:8px;flex:1}
+.price{font-size:20px;font-weight:900;color:var(--acc2)}
+.muted{color:var(--muted);font-size:13px;line-height:1.6}
+.tag{font-size:11px;padding:3px 8px;border-radius:99px;border:1px solid var(--line);color:var(--muted);width:fit-content}
+.panel{background:var(--bg2);border:1px solid var(--line);border-radius:18px;padding:18px;margin-top:16px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:760px){.grid2{grid-template-columns:1fr}}
+label{font-size:13px;color:var(--muted);display:block;margin:10px 0 6px}
+input,select,textarea{width:100%;background:#0d1226;border:1px solid var(--line);border-radius:12px;color:var(--txt);padding:11px 12px;font-size:15px}
+textarea{min-height:90px;resize:vertical}
+.order{display:flex;justify-content:space-between;gap:10px;align-items:center;background:#0d1226;border:1px solid var(--line);border-radius:14px;padding:12px;margin-top:10px;flex-wrap:wrap}
+.status{padding:4px 10px;border-radius:99px;font-size:12px;font-weight:800}
+.s-待處理{background:#f59e0b33;color:#fbbf24;border:1px solid #f59e0b66}
+.s-已確認{background:#22c55e33;color:#4ade80;border:1px solid #22c55e66}
+.s-已完成{background:#7c5cff33;color:#b7a5ff;border:1px solid #7c5cff66}
+.s-已取消{background:#ef444433;color:#fca5a5;border:1px solid #ef444466}
+.chat{height:280px;overflow:auto;background:#0b0f22;border:1px solid var(--line);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:8px}
+.msg{max-width:80%;padding:9px 12px;border-radius:14px;font-size:14px;line-height:1.5}
+.me{align-self:flex-end;background:var(--acc);border-bottom-right-radius:4px}
+.other{align-self:flex-start;background:#232b52;border-bottom-left-radius:4px}
+.sys{align-self:center;font-size:12px;color:var(--muted);background:transparent;border:1px dashed var(--line);border-radius:99px;padding:4px 10px}
+.small{font-size:12px;color:var(--muted)}
+.kbd{background:#0008;border:1px solid var(--line);padding:2px 7px;border-radius:6px;font-family:monospace}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#101636;border:1px solid var(--acc2);padding:12px 18px;border-radius:99px;z-index:99;display:none}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:30px}
+.hidden{display:none!important}
+.flex{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+</style>
+</head>
+<body>
+<header>
+  <div class="nav">
+    <div class="logo"><div class="ghost">👻</div> gh0st商城 <span class="badge">開單制</span></div>
+    <div class="tabs">
+      <button data-tab="shop" class="active">🛍 商城</button>
+      <button data-tab="create">📝 開單</button>
+      <button data-tab="my">📦 我的訂單</button>
+      <button data-tab="channel">💬 私人頻道</button>
+      <button data-tab="admin">🔐 老闆後台</button>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+  <!-- SHOP -->
+  <section id="tab-shop">
+    <div class="hero">
+      <div>
+        <h1>👻 gh0st商城</h1>
+        <p>知道連結的都可以進來開單。<br>選好商品 → 填寫名稱+聯絡方式 → 送出訂單 → 自動建立你與老闆的<strong>私人頻道</strong>。</p>
+        <div class="flex">
+          <button class="btn btn-p" onclick="goTab('create')">立即開單</button>
+          <button class="btn btn-g" onclick="copyShopLink()">🔗 複製商城連結</button>
+          <button class="btn btn-o" onclick="copyOrderLink()">📋 複製開單連結</button>
+        </div>
+        <div class="small" style="margin-top:10px">開單連結：<span class="kbd" id="shopUrl"></span></div>
+      </div>
+      <div class="panel">
+        <b>📢 公告</b>
+        <p class="muted" id="announceText">歡迎來到 gh0st商城！下單後請到「私人頻道」輸入訂單編號即可與老闆 1對1 聊天。</p>
+        <div class="small">💡 老闆可在後台修改公告、上架商品、查看是誰開單。</div>
+      </div>
+    </div>
+    <h3>🔥 商品列表 <span class="small" id="count"></span></h3>
+    <div class="row" id="productList"></div>
+  </section>
+
+  <!-- CREATE -->
+  <section id="tab-create" class="hidden">
+    <div class="panel">
+      <h2 style="margin:0">📝 開單下單</h2>
+      <p class="muted">任何有連結的人都能開單。老闆後台會看到是誰開的。</p>
+      <div class="grid2">
+        <div>
+          <label>你的名稱 *（老闆會看到是誰開單）</label>
+          <input id="f_name" placeholder="例如：阿偉 / Discord: awei">
+          <label>聯絡方式 *（Discord / LINE / IG）</label>
+          <input id="f_contact" placeholder="例如：DC: gh0st_123">
+          <label>選擇商品 *</label>
+          <select id="f_product"></select>
+          <div class="grid2">
+            <div><label>數量</label><input id="f_qty" type="number" value="1" min="1"></div>
+            <div><label>總價試算</label><input id="f_total" disabled></div>
+          </div>
+        </div>
+        <div>
+          <label>備註（規格、交貨方式等）</label>
+          <textarea id="f_note" placeholder="例如：要藍色、晚上8點後可交易"></textarea>
+          <label>商品預覽</label>
+          <div class="card"><div class="bd" id="preview"></div></div>
+          <div style="margin-top:12px" class="flex">
+            <button class="btn btn-p" style="flex:1" onclick="submitOrder()">✅ 送出訂單</button>
+          </div>
+          <p class="small" id="orderResult"></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- MY -->
+  <section id="tab-my" class="hidden">
+    <div class="panel">
+      <h2 style="margin:0">📦 我的訂單</h2>
+      <p class="muted">輸入你開單時的名稱，即可查詢你的單。</p>
+      <div class="flex"><input id="q_name" placeholder="輸入開單名稱" style="max-width:260px"><button class="btn btn-p" onclick="renderMy()">查詢</button></div>
+      <div id="myList"></div>
+    </div>
+  </section>
+
+  <!-- CHANNEL -->
+  <section id="tab-channel" class="hidden">
+    <div class="panel">
+      <h2 style="margin:0">💬 私人頻道 <span class="small">（一單一頻道，只有你跟老闆看得到）</span></h2>
+      <p class="muted">開單成功後會給你一組 <span class="kbd">訂單編號</span>，輸入編號即可進入你與老闆的私人頻道。</p>
+      <div class="grid2">
+        <div>
+          <label>訂單編號</label>
+          <input id="c_id" placeholder="例如 GH-XXXXXX">
+          <label>你是</label>
+          <select id="c_who"><option value="buyer">我是開單者</option><option value="owner">我是老闆</option></select>
+          <div style="margin-top:10px" class="flex"><button class="btn btn-p" onclick="openChannel()">進入頻道</button></div>
+          <div id="chanInfo" class="small" style="margin-top:10px"></div>
+        </div>
+        <div>
+          <div class="chat" id="chatBox"><div class="sys">尚未進入頻道</div></div>
+          <div class="flex" style="margin-top:8px"><input id="chatInput" placeholder="輸入訊息…"><button class="btn btn-p" onclick="sendMsg()">送出</button></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ADMIN -->
+  <section id="tab-admin" class="hidden">
+    <div class="panel">
+      <h2 style="margin:0">🔐 老闆後台</h2>
+      <p class="muted">只有你能看全部訂單、知道誰開單，並回覆每單的私人頻道。</p>
+      <div id="loginBox" class="flex">
+        <input id="adminPass" type="password" placeholder="老闆密碼（預設 1234）" style="max-width:240px">
+        <button class="btn btn-p" onclick="adminLogin()">登入</button>
+        <span class="small">首次使用請登入後去「設定」改密碼</span>
+      </div>
+      <div id="adminBox" class="hidden">
+        <div class="flex">
+          <button class="btn btn-g" onclick="exportOrders()">⬇ 匯出訂單 CSV</button>
+          <button class="btn btn-g" onclick="copyShopLink()">🔗 複製商城連結</button>
+          <button class="btn btn-g" onclick="resetDemo()">♻ 重置示範資料</button>
+          <button class="btn btn-g" onclick="adminLogout()">登出</button>
+        </div>
+        <h3>⚙️ 設定</h3>
+        <div class="grid2">
+          <div><label>公告</label><input id="set_announce"></div>
+          <div><label>老闆密碼</label><input id="set_pass"></div>
+        </div>
+        <div class="flex" style="margin-top:10px"><button class="btn btn-p" onclick="saveSettings()">儲存設定</button></div>
+
+        <h3>➕ 上架商品</h3>
+        <div class="grid2">
+          <div>
+            <label>商品名稱</label><input id="p_name" placeholder="例如：代儲 1000點">
+            <label>價格（可打中文/英文，例如：500、面議、私訊）</label><input id="p_price" type="text" inputmode="text" placeholder="例如 500 / 面議 / 私訊報價">
+            <label>圖片網址（可空）</label><input id="p_img" placeholder="https://...">
+          </div>
+          <div>
+            <label>描述</label><textarea id="p_desc" placeholder="商品說明、交貨方式…"></textarea>
+            <label>狀態</label><select id="p_on"><option value="1">上架中</option><option value="0">下架</option></select>
+            <div style="margin-top:10px"><button class="btn btn-p" onclick="addProduct()">上架</button></div>
+          </div>
+        </div>
+        <div id="adminProducts"></div>
+
+        <h3>🧾 誰開了單？ <span class="small" id="orderCount"></span></h3>
+        <div class="flex"><select id="filterStatus" onchange="renderAdmin()"><option value="">全部狀態</option><option>待處理</option><option>已確認</option><option>已完成</option><option>已取消</option></select></div>
+        <div id="adminOrders"></div>
+      </div>
+    </div>
+  </section>
+
+  <footer>👻 gh0st商城 • 連結分享制 • 一單一私人頻道 • 資料存在本機瀏覽器（可升級雲端同步）</footer>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const LS_P='gh0st_products', LS_O='gh0st_orders', LS_S='gh0st_settings';
+const $=id=>document.getElementById(id);
+function toast(t){const e=$('toast');e.textContent=t;e.style.display='block';setTimeout(()=>e.style.display='none',2200)}
+function uid(){return 'GH-'+Math.random().toString(36).slice(2,8).toUpperCase()}
+function now(){return new Date().toLocaleString('zh-TW',{hour12:false})}
+function getS(){try{return JSON.parse(localStorage.getItem(LS_S))||{}}catch{return{}}}
+function setS(s){localStorage.setItem(LS_S,JSON.stringify(s))}
+function getP(){try{return JSON.parse(localStorage.getItem(LS_P))||null}catch{return null}}
+function setP(p){localStorage.setItem(LS_P,JSON.stringify(p))}
+function getO(){try{return JSON.parse(localStorage.getItem(LS_O))||[]}catch{return[]}}
+function setO(o){localStorage.setItem(LS_O,JSON.stringify(o))}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function priceNum(p){if(p==null)return null;if(typeof p==='number')return p;const m=String(p).match(/[0-9]+(\.[0-9]+)?/);return m?parseFloat(m[0]):null}
+function priceShow(p){if(p==null||p==='')return '';const v=(typeof p==='object')?p.price:p;return String(v??'')}
+
+// init demo
+if(!localStorage.getItem(LS_P)){
+  setP([
+    {id:'p1',name:'🔥 熱門代儲・1000點',price:450,desc:'快速到帳，5分鐘內發貨，支援超商/轉帳',img:'',on:1},
+    {id:'p2',name:'🎮 遊戲帳號・新手禮包',price:299,desc:'滿等裝備+限定造型，附完整保固',img:'',on:1},
+    {id:'p3',name:'⚡ 代練・排位10場',price:800,desc:'大師以上選手親打，可指定時間',img:'',on:1},
+  ]);
+}
+if(!localStorage.getItem(LS_S)){setS({announce:'歡迎來到 gh0st商城！下單後請到「私人頻道」輸入訂單編號即可與老闆 1對1 聊天。',pass:'1234'})}
+
+// tabs
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>goTab(b.dataset.tab));
+function goTab(t){
+  document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('active',b.dataset.tab===t));
+  ['shop','create','my','channel','admin'].forEach(k=>$('tab-'+k).classList.toggle('hidden',k!==t));
+  if(t==='shop')renderShop(); if(t==='admin')renderAdmin(); if(t==='my')renderMy();
+}
+$('shopUrl').textContent=location.href.split('?')[0];
+function copyShopLink(){navigator.clipboard.writeText(location.href.split('?')[0]).then(()=>toast('已複製商城連結，貼給朋友即可開單'))}
+function copyOrderLink(){navigator.clipboard.writeText(location.href.split('?')[0]+'?open=order').then(()=>toast('已複製開單連結'))}
+
+// shop
+function renderShop(){
+  const s=getS(); $('announceText').textContent=s.announce||'';
+  const ps=getP().filter(p=>p.on==1);
+  $('count').textContent=`（${ps.length} 件上架中）`;
+  $('productList').innerHTML=ps.map(p=>`
+    <div class="card">${p.img?`<img src="${esc(p.img)}">`:''}
+    <div class="bd"><b>${esc(p.name)}</b><div class="price">${esc(priceShow(p.price))}</div>
+    <div class="muted">${esc(p.desc||'')}</div>
+    <div class="flex"><button class="btn btn-p" onclick="orderThis('${p.id}')">開單購買</button>
+    <button class="btn btn-g" onclick="copyProductLink('${p.id}')">複製此商品開單連結</button></div></div></div>`).join('')||'<p class="muted">目前沒有上架商品，老闆請到後台上架。</p>';
+  // form select
+  const sel=$('f_product');
+  sel.innerHTML=getP().filter(p=>p.on==1).map(p=>`<option value="${p.id}">${esc(p.name)} — ${esc(priceShow(p.price))}</option>`).join('');
+  // url ?open or ?product
+  const q=new URLSearchParams(location.search);
+  const pid=q.get('product');
+  if(pid) sel.value=pid;
+  if(q.get('open')==='order') goTab('create');
+  updateTotal();
+}
+function orderThis(id){$('f_product').value=id;updateTotal();goTab('create')}
+function copyProductLink(id){navigator.clipboard.writeText(location.href.split('?')[0]+`?product=${id}&open=order`).then(()=>toast('已複製此商品專屬開單連結'))}
+$('f_product').onchange=updateTotal; $('f_qty').oninput=updateTotal;
+function updateTotal(){
+  const p=getP().find(x=>x.id===$('f_product').value);
+  const q=parseInt($('f_qty').value||1);
+  const n=p?priceNum(p.price):null;
+  $('f_total').value=p?(n!=null?('NT$ '+(n*q)+`（${priceShow(p.price)}）`):priceShow(p.price)):''; 
+  $('preview').innerHTML=p?(n!=null?`<b>${esc(p.name)}</b><div class="price">${esc(priceShow(p.price))} × ${q} = NT$ ${n*q}</div><div class="muted">${esc(p.desc||'')}</div>`:`<b>${esc(p.name)}</b><div class="price">${esc(priceShow(p.price))} × ${q}</div><div class="muted">${esc(p.desc||'')}（此商品為議價，總價以老闆確認為準）</div>`):'請先上架商品';
+}
+
+// create order
+function submitOrder(){
+  const name=$('f_name').value.trim(), contact=$('f_contact').value.trim();
+  const pid=$('f_product').value, qty=parseInt($('f_qty').value||1);
+  const note=$('f_note').value.trim();
+  if(!name||!contact){toast('請填寫名稱與聯絡方式');return}
+  const p=getP().find(x=>x.id===pid); if(!p){toast('請選擇商品');return}
+  const pn=priceNum(p.price);
+  const totalStr=pn!=null?String(pn*qty):`${priceShow(p.price)} x${qty}（議價）`;
+  const orders=getO();
+  const o={id:uid(),buyer:name,contact,productId:p.id,productName:p.name,price:priceShow(p.price),qty,total:totalStr,note,time:now(),status:'待處理',messages:[{who:'sys',text:`${name} 建立了訂單，商品：${p.name} x${qty}（${priceShow(p.price)}）`,time:now()}]};
+  orders.unshift(o); setO(orders);
+  $('orderResult').innerHTML=`✅ 開單成功！你的訂單編號是 <span class="kbd">${o.id}</span><br>已自動建立你與老闆的私人頻道 → <a href="#" onclick="goChannel('${o.id}');return false" style="color:#00e5cc">點我進入頻道</a>`;
+  toast('開單成功，已建立私人頻道');
+  $('f_note').value='';
+}
+function goChannel(id){goTab('channel');$('c_id').value=id;openChannel()}
+
+// my orders
+function renderMy(){
+  const n=$('q_name').value.trim(); const all=getO();
+  const list=n?all.filter(o=>o.buyer.includes(n)):all.slice(0,5);
+  $('myList').innerHTML=(n?`「${esc(n)}」的訂單 ${list.length} 筆`:'最近 5 筆（輸入名稱可精準查詢）')+list.map(orderCard).join('')||'<p class="muted">查無訂單</p>';
+}
+function orderCard(o){
+  return `<div class="order"><div><b>${esc(o.productName)}</b> x${o.qty} — ${esc(o.total)}<br><span class="small">${o.id}・${esc(o.time)}・備註：${esc(o.note||'無')}</span></div><div class="flex"><span class="status s-${o.status}">${o.status}</span><button class="btn btn-g" onclick="goChannel('${o.id}')">進入私人頻道</button></div></div>`;
+}
+
+// channel
+let curId=null;
+function openChannel(){
+  const id=$('c_id').value.trim().toUpperCase(); if(!id){toast('請輸入訂單編號');return}
+  const o=getO().find(x=>x.id.toUpperCase()===id); if(!o){toast('找不到此訂單編號');return}
+  // buyer verify? owner can all, buyer just needs id (private link = password)
+  curId=o.id;
+  $('chanInfo').innerHTML=`訂單 <b>${o.id}</b>｜${esc(o.productName)}｜<span class="status s-${o.status}">${o.status}</span><br><span class="small">開單者：${esc(o.buyer)}（${esc(o.contact)}）・${esc(o.time)}</span>`;
+  renderChat();
+}
+function renderChat(){
+  const o=getO().find(x=>x.id===curId); if(!o)return;
+  const who=$('c_who').value;
+  $('chatBox').innerHTML=o.messages.map(m=>{
+    if(m.who==='sys')return `<div class="sys">${esc(m.text)}</div>`;
+    const mine=(who==='buyer'&&m.who==='buyer')||(who==='owner'&&m.who==='owner');
+    return `<div class="msg ${mine?'me':'other'}"><b>${m.who==='owner'?'老闆':'開單者'}</b><br>${esc(m.text)}<br><span class="small">${esc(m.time)}</span></div>`;
+  }).join('');
+  $('chatBox').scrollTop=9999;
+}
+function sendMsg(){
+  const t=$('chatInput').value.trim(); if(!t||!curId){toast('請先進入頻道並輸入訊息');return}
+  const orders=getO(); const o=orders.find(x=>x.id===curId); if(!o)return;
+  const who=$('c_who').value==='owner'?'owner':'buyer';
+  o.messages.push({who,text:t,time:now()}); setO(orders); $('chatInput').value=''; renderChat();
+}
+$('chatInput')?.addEventListener('keydown',e=>{if(e.key==='Enter')sendMsg()});
+
+// admin
+let isAdmin=sessionStorage.getItem('gh0st_admin')==='1';
+function adminLogin(){
+  const s=getS();
+  if($('adminPass').value===(s.pass||'1234')){isAdmin=true;sessionStorage.setItem('gh0st_admin','1');renderAdmin();toast('老闆登入成功')}
+  else toast('密碼錯誤');
+}
+function adminLogout(){isAdmin=false;sessionStorage.removeItem('gh0st_admin');renderAdmin()}
+function renderAdmin(){
+  $('loginBox').classList.toggle('hidden',isAdmin);
+  $('adminBox').classList.toggle('hidden',!isAdmin);
+  if(!isAdmin)return;
+  const s=getS(); $('set_announce').value=s.announce||''; $('set_pass').value=s.pass||'';
+  const ps=getP();
+  $('adminProducts').innerHTML=ps.map(p=>`<div class="order"><div><b>${esc(p.name)}</b> — ${esc(priceShow(p.price))} ${p.on==1?'🟢上架中':'🔴已下架'}<br><span class="small">${esc(p.desc||'')}</span></div><div class="flex"><button class="btn btn-g" onclick="toggleP('${p.id}')">${p.on==1?'下架':'上架'}</button><button class="btn btn-g" onclick="delP('${p.id}')">刪除</button></div></div>`).join('');
+  const f=$('filterStatus').value; const all=getO(); const list=f?all.filter(o=>o.status===f):all;
+  $('orderCount').textContent=`（共 ${all.length} 單）`;
+  $('adminOrders').innerHTML=list.map(o=>`<div class="order"><div><b>👤 ${esc(o.buyer)}</b> <span class="small">${esc(o.contact)}</span><br><b>${esc(o.productName)}</b> x${o.qty} = ${esc(o.total)}<br><span class="small">${o.id}・${esc(o.time)}・備註：${esc(o.note||'無')}・留言${o.messages.length}則</span></div><div class="flex"><span class="status s-${o.status}">${o.status}</span><select onchange="setStatus('${o.id}',this.value)">${['待處理','已確認','已完成','已取消'].map(st=>`<option ${o.status===st?'selected':''}>${st}</option>`).join('')}</select><button class="btn btn-p" onclick="goChannel('${o.id}')">勘單→私人頻道</button><button class="btn btn-g" onclick="delO('${o.id}')">刪除</button></div></div>`).join('')||'<p class="muted">還沒有人開單，把連結分享出去吧！</p>';
+}
+function saveSettings(){const s=getS();s.announce=$('set_announce').value;s.pass=$('set_pass').value||'1234';setS(s);toast('設定已儲存')}
+function addProduct(){
+  const name=$('p_name').value.trim(),priceRaw=$('p_price').value.trim();
+  if(!name||!priceRaw){toast('請填商品名稱與價格（價格可打中文/英文）');return}
+  const ps=getP();ps.unshift({id:'p'+Date.now(),name,price:priceRaw,desc:$('p_desc').value.trim(),img:$('p_img').value.trim(),on:parseInt($('p_on').value)});
+  setP(ps);$('p_name').value='';$('p_price').value='';$('p_desc').value='';$('p_img').value='';renderAdmin();renderShop();toast('已上架');
+}
+function toggleP(id){const ps=getP();const p=ps.find(x=>x.id===id);p.on=p.on==1?0:1;setP(ps);renderAdmin();renderShop()}
+function delP(id){if(!confirm('確定刪除此商品？'))return;setP(getP().filter(x=>x.id!==id));renderAdmin();renderShop()}
+function setStatus(id,st){const os=getO();const o=os.find(x=>x.id===id);o.status=st;o.messages.push({who:'sys',text:`老闆將狀態改為「${st}」`,time:now()});setO(os);renderAdmin()}
+function delO(id){if(!confirm('確定刪除此訂單？'))return;setO(getO().filter(x=>x.id!==id));renderAdmin()}
+function exportOrders(){
+  const os=getO();if(!os.length){toast('沒有訂單');return}
+  const csv='訂單編號,開單者,聯絡方式,商品,單價,數量,總價,狀態,時間,備註\n'+os.map(o=>[o.id,o.buyer,o.contact,o.productName,o.price,o.qty,o.total,o.status,o.time,(o.note||'').replace(/,/g,'，')].map(v=>`"${v}"`).join(',')).join('\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(["\ufeff"+csv],{type:'text/csv'}));a.download='gh0st-orders.csv';a.click();
+}
+function resetDemo(){if(!confirm('重置為示範商品並清空訂單？'))return;localStorage.removeItem(LS_P);localStorage.removeItem(LS_O);location.reload()}
+
+renderShop();
+</script>
+</body>
+</html>
