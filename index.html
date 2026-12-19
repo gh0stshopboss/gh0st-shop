@@ -60,6 +60,9 @@ textarea{min-height:90px;resize:vertical}
 footer{text-align:center;color:var(--muted);font-size:12px;padding:30px}
 .hidden{display:none!important}
 .flex{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.s-已封鎖{background:#ef444433;color:#fca5a5;border:1px solid #ef444466}
+.s-正常{background:#22c55e33;color:#4ade80;border:1px solid #22c55e66}
+.btn-bad{background:#7f1d1d;color:#fecaca;border:1px solid #ef4444}
 </style>
 </head>
 <body>
@@ -233,7 +236,8 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:30px}
         </div>
         <div class="flex" style="margin-top:10px"><button class="btn btn-p" onclick="saveSettings()">儲存設定</button></div>
 
-        <h3>👥 商城帳號列表 <span class="small">（誰註冊了、誰開了幾單）</span></h3>
+        <h3>👥 商城帳號列表 <span class="small">（誰註冊了、誰開了幾單｜可封鎖/解除封鎖/刪除）</span></h3>
+        <div class="flex"><input id="q_user" placeholder="搜尋帳號/名字" style="max-width:240px" oninput="renderAdmin()"><select id="filterUserStatus" onchange="renderAdmin()"><option value="">全部</option><option value="正常">正常</option><option value="已封鎖">已封鎖</option></select><span class="small" id="userCount"></span></div>
         <div id="adminUsers"></div>
         <h3>➕ 上架商品</h3>
         <div class="grid2">
@@ -278,6 +282,8 @@ function hashPw(s){let h=5381;const str=String(s);for(let i=0;i<str.length;i++){
 function getUsers(){try{return JSON.parse(localStorage.getItem(LS_U))||null}catch{return null}}
 function setUsers(u){localStorage.setItem(LS_U,JSON.stringify(u))}
 function getSessionUser(){try{const id=localStorage.getItem(LS_SESS);if(!id)return null;return (getUsers()||[]).find(u=>u.id===id)||null}catch{return null}}
+function isBlocked(u){return !!u&&(u.blocked===true||u.status==='已封鎖')}
+function blockReason(u){return isBlocked(u)?(u.blockReason||'已被老闆封鎖'):'正常'}
 function setSession(id){id?localStorage.setItem(LS_SESS,id):localStorage.removeItem(LS_SESS)}
 function priceNum(p){if(p==null)return null;if(typeof p==='number')return p;const m=String(p).match(/[0-9]+(\.[0-9]+)?/);return m?parseFloat(m[0]):null}
 function priceShow(p){if(p==null||p==='')return '';const v=(typeof p==='object')?p.price:p;return String(v??'')}
@@ -297,32 +303,34 @@ if(!localStorage.getItem(LS_U)){setUsers([{id:'u_demo',name:'示範使用者',us
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>goTab(b.dataset.tab));
 function goTab(t,force){
   if(t==='create'&&!getSessionUser()&&!force){goTab('account');toast('請先登入/註冊商城帳號再開單');return}
+  if(t==='create'&&isBlocked(getSessionUser())&&!force){toast('你的帳號已被封鎖，無法開單');return}
   document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('active',b.dataset.tab===t));
   ['shop','create','my','channel','account','admin'].forEach(k=>{const el=$('tab-'+k);if(el)el.classList.toggle('hidden',k!==t)});
   if(t==='shop')renderShop(); if(t==='admin')renderAdmin(); if(t==='my')renderMy(); if(t==='account')renderAccount(); if(t==='create')syncOrderForm();
 }
-function syncOrderForm(){const u=getSessionUser();const h=$('orderUserHint');if(h)h.innerHTML=u?`👤 已登入：<b>${esc(u.name)}</b>（@<span class="kbd">${esc(u.user)}</span>）開的單會綁定這個帳號。`:'登入商城帳號後即可開單，訂單會綁定你的帳號。';if(u){$('f_name').value=u.name;if(u.contact)$('f_contact').value=u.contact}}
+function syncOrderForm(){const u=getSessionUser();const h=$('orderUserHint');if(h)h.innerHTML=u?(isBlocked(u)?`🚫 帳號 <b>${esc(u.name)}</b> (@${esc(u.user)}) 已被封鎖，無法開單。`:`👤 已登入：<b>${esc(u.name)}</b>（@<span class="kbd">${esc(u.user)}</span>）開的單會綁定這個帳號。`):'登入商城帳號後即可開單，訂單會綁定你的帳號。';if(u){$('f_name').value=u.name;if(u.contact)$('f_contact').value=u.contact}}
 function renderAccount(){
   const u=getSessionUser(); const btn=$('accTabBtn'); if(btn)btn.textContent=u?`👤 ${u.name} (@${u.user})`:'👤 登入/註冊';
   $('accLoggedOut').classList.toggle('hidden',!!u); $('accLoggedIn').classList.toggle('hidden',!u);
-  if(u){$('accNameShow').textContent=u.name;$('accUserShow').textContent=u.user;$('accCreated').textContent='建立於 '+u.created;$('edit_name').value=u.name;$('edit_contact').value=u.contact||'';$('edit_pass').value='';syncOrderForm()}
+  if(u){$('accNameShow').textContent=u.name+(isBlocked(u)?' 🚫已封鎖':'');$('accUserShow').textContent=u.user;$('accCreated').textContent='建立於 '+u.created+(isBlocked(u)?'｜封鎖原因：'+blockReason(u):'');$('edit_name').value=u.name;$('edit_contact').value=u.contact||'';$('edit_pass').value='';syncOrderForm()}
 }
 function registerAccount(){
   const name=$('r_name').value.trim(), user=$('r_user').value.trim().toLowerCase(), pass=$('r_pass').value, pass2=$('r_pass2').value, contact=$('r_contact').value.trim();
   if(!name){toast('請填名字');return} if(!user){toast('請填帳號');return} if(!/^[a-z0-9_.-]+$/i.test(user)){toast('帳號只能用英文數字 _ . -');return}
   if(pass.length<4){toast('密碼至少 4 碼');return} if(pass!==pass2){toast('兩次密碼不一致');return}
-  const users=getUsers()||[]; if(users.some(x=>x.user===user)){toast('這個帳號已被註冊');return}
+  const users=getUsers()||[]; const _ex=users.find(x=>x.user===user); if(_ex){toast(isBlocked(_ex)?'這個帳號已被封鎖，無法重新註冊':'這個帳號已被註冊');return}
   const nu={id:'u_'+Date.now(),name,user,passHash:hashPw(pass),contact,created:now()}; users.push(nu); setUsers(users); setSession(nu.id);
   $('r_pass').value='';$('r_pass2').value=''; renderAccount(); toast('註冊成功，已自動登入：'+nu.name); goTab('create',true);
 }
 function loginAccount(){
   const user=$('l_user').value.trim().toLowerCase(), pass=$('l_pass').value; const users=getUsers()||[]; const u=users.find(x=>x.user===user);
   if(!u){toast('找不到這個帳號，請先註冊');return} if(u.passHash!==hashPw(pass)){toast('密碼錯誤');return}
+  if(isBlocked(u)){toast('此帳號已被封鎖：'+blockReason(u));return}
   setSession(u.id); $('l_pass').value=''; renderAccount(); toast('登入成功：'+u.name); goTab('create',true);
 }
 function logoutAccount(){setSession(null);renderAccount();toast('已登出');goTab('account')}
 function saveProfile(){
-  const u=getSessionUser(); if(!u)return; const users=getUsers(); const me=users.find(x=>x.id===u.id);
+  const u=getSessionUser(); if(!u)return; if(isBlocked(u)){toast('帳號已被封鎖');return} const users=getUsers(); const me=users.find(x=>x.id===u.id);
   const nm=$('edit_name').value.trim(); if(nm)me.name=nm; me.contact=$('edit_contact').value.trim();
   const np=$('edit_pass').value; if(np){if(np.length<4){toast('新密碼至少 4 碼');return}me.passHash=hashPw(np)}
   setUsers(users); $('edit_pass').value=''; renderAccount(); toast('個人資料已儲存');
@@ -365,7 +373,7 @@ function updateTotal(){
 
 // create order
 function submitOrder(){
-  const me=getSessionUser(); if(!me){toast('請先登入商城帳號');goTab('account');return}
+  const me=getSessionUser(); if(!me){toast('請先登入商城帳號');goTab('account');return} if(isBlocked(me)){toast('你的帳號已被封鎖，無法開單');return}
   const name=$('f_name').value.trim()||me.name, contact=$('f_contact').value.trim()||me.contact||'';
   const pid=$('f_product').value, qty=parseInt($('f_qty').value||1);
   const note=$('f_note').value.trim();
@@ -437,12 +445,42 @@ function renderAdmin(){
   if(!isAdmin)return;
   const s=getS(); $('set_announce').value=s.announce||''; $('set_pass').value=s.pass||'';
   const ps=getP();
-  const _users=getUsers()||[]; const _orders=getO();
-  const au=$('adminUsers'); if(au)au.innerHTML=_users.map(u=>{const c=_orders.filter(o=>o.buyerId===u.id).length;return `<div class="order"><div><b>${esc(u.name)}</b> <span class="kbd">@${esc(u.user)}</span><br><span class="small">${esc(u.contact||'無聯絡方式')}・註冊：${esc(u.created)}・開單 ${c} 筆</span></div><span class="status s-已確認">帳號</span></div>`}).join('')||'<p class="muted">尚無註冊帳號</p>';
+  const _orders=getO(); let _users=getUsers()||[];
+  const _q=($('q_user')?.value||'').trim().toLowerCase(); const _fs=$('filterUserStatus')?.value||'';
+  if(_q)_users=_users.filter(u=>u.user.includes(_q)||u.name.toLowerCase().includes(_q));
+  if(_fs==='正常')_users=_users.filter(u=>!isBlocked(u)); if(_fs==='已封鎖')_users=_users.filter(u=>isBlocked(u));
+  if($('userCount'))$('userCount').textContent=`（顯示 ${_users.length} 個）`;
+  const au=$('adminUsers'); if(au)au.innerHTML=_users.map(u=>{const c=_orders.filter(o=>o.buyerId===u.id).length;const blk=isBlocked(u);const isDemo=u.id==='u_demo';return `<div class="order" ${blk?'style="opacity:.75;border-color:#ef444488"':''}><div><b>${esc(u.name)}</b> <span class="kbd">@${esc(u.user)}</span> ${blk?'<span class="status s-已封鎖">已封鎖</span>':'<span class="status s-正常">正常</span>'}${isDemo?' <span class="tag">示範</span>':''}<br><span class="small">${esc(u.contact||'無聯絡方式')}・註冊：${esc(u.created)}・開單 ${c} 筆${blk?`<br>🚫 封鎖原因：${esc(blockReason(u))} ${u.blockedAt?`・${esc(u.blockedAt)}`:''}`:''}</span></div><div class="flex">${blk?`<button class="btn btn-g" onclick="unblockUser('${u.id}')">解除封鎖</button>`:`<button class="btn btn-bad" onclick="blockUser('${u.id}')">封鎖</button>`}<button class="btn btn-g" onclick="viewUserOrders('${u.id}')">看訂單</button><button class="btn btn-bad" onclick="deleteUser('${u.id}')" ${isDemo?'disabled title="示範帳號不可刪除"':''}>刪除帳號</button></div></div>`}).join('')||'<p class="muted">尚無符合的帳號</p>';
   $('adminProducts').innerHTML=ps.map(p=>`<div class="order"><div><b>${esc(p.name)}</b> — ${esc(priceShow(p.price))} ${p.on==1?'🟢上架中':'🔴已下架'}<br><span class="small">${esc(p.desc||'')}</span></div><div class="flex"><button class="btn btn-g" onclick="toggleP('${p.id}')">${p.on==1?'下架':'上架'}</button><button class="btn btn-g" onclick="delP('${p.id}')">刪除</button></div></div>`).join('');
   const f=$('filterStatus').value; const all=getO(); const list=f?all.filter(o=>o.status===f):all;
   $('orderCount').textContent=`（共 ${all.length} 單）`;
   $('adminOrders').innerHTML=list.map(o=>`<div class="order"><div><b>👤 ${esc(o.buyer)}${o.buyerUser?` <span class="kbd">@${esc(o.buyerUser)}</span>`:''}</b> <span class="small">${esc(o.contact)}</span><br><b>${esc(o.productName)}</b> x${o.qty} = ${esc(o.total)}<br><span class="small">${o.id}・${esc(o.time)}・備註：${esc(o.note||'無')}・留言${o.messages.length}則</span></div><div class="flex"><span class="status s-${o.status}">${o.status}</span><select onchange="setStatus('${o.id}',this.value)">${['待處理','已確認','已完成','已取消'].map(st=>`<option ${o.status===st?'selected':''}>${st}</option>`).join('')}</select><button class="btn btn-p" onclick="goChannel('${o.id}')">勘單→私人頻道</button><button class="btn btn-g" onclick="delO('${o.id}')">刪除</button></div></div>`).join('')||'<p class="muted">還沒有人開單，把連結分享出去吧！</p>';
+}
+function blockUser(id){
+  const users=getUsers()||[]; const u=users.find(x=>x.id===id); if(!u)return;
+  const reason=prompt(`封鎖 ${u.name} (@${u.user})\n請輸入封鎖原因（可留空）：`,'');
+  if(reason===null)return;
+  u.blocked=true; u.status='已封鎖'; u.blockReason=(reason||'已被老闆封鎖').trim()||'已被老闆封鎖'; u.blockedAt=now(); setUsers(users);
+  if(localStorage.getItem(LS_SESS)===id)setSession(null);
+  toast(`已封鎖 ${u.name} (@${u.user})`); renderAdmin(); renderAccount();
+}
+function unblockUser(id){
+  const users=getUsers()||[]; const u=users.find(x=>x.id===id); if(!u)return; if(!confirm(`確定解除 ${u.name} (@${u.user}) 的封鎖？`))return;
+  u.blocked=false; u.status='正常'; u.blockReason=''; u.blockedAt=''; setUsers(users); toast(`已解除封鎖 ${u.name}`); renderAdmin(); renderAccount();
+}
+function deleteUser(id){
+  const users=getUsers()||[]; const u=users.find(x=>x.id===id); if(!u)return; if(id==='u_demo'){toast('示範帳號不可刪除');return}
+  const oc=(getO()||[]).filter(o=>o.buyerId===id).length;
+  if(!confirm(`確定刪除帳號 ${u.name} (@${u.user})？\n\n此帳號有 ${oc} 筆訂單。刪除後：帳號無法再登入，歷史訂單會保留但標示為已刪除帳號。此操作無法復原。`))return;
+  setUsers(users.filter(x=>x.id!==id));
+  const orders=getO(); orders.forEach(o=>{if(o.buyerId===id){o.buyerId='deleted';o.buyerDeleted=true;o.messages.push({who:'sys',text:`老闆已刪除開單者帳號 ${u.name} (@${u.user})`,time:now()})}}); setO(orders);
+  if(localStorage.getItem(LS_SESS)===id)setSession(null);
+  toast(`已刪除帳號 ${u.name}`); renderAdmin(); renderAccount();
+}
+function viewUserOrders(id){
+  const u=(getUsers()||[]).find(x=>x.id===id); const list=(getO()||[]).filter(o=>o.buyerId===id);
+  if(!u)return; const f=$('filterStatus'); if(f)f.value='';
+  $('adminOrders').innerHTML=`<div class="order" style="border-color:var(--acc)"><div><b>👤 ${esc(u.name)} <span class="kbd">@${esc(u.user)}</span> 的訂單（${list.length} 筆）</b></div><button class="btn btn-g" onclick="renderAdmin()">← 回全部</button></div>`+list.map(o=>`<div class="order"><div><b>${esc(o.productName)}</b> x${o.qty} = ${esc(o.total)}<br><span class="small">${o.id}・${esc(o.time)}・${esc(o.note||'無備註')}</span></div><div class="flex"><span class="status s-${o.status}">${o.status}</span><button class="btn btn-g" onclick="goChannel('${o.id}')">私人頻道</button></div></div>`).join('')||'<p class="muted">此帳號尚無訂單</p>';
 }
 function saveSettings(){const s=getS();s.announce=$('set_announce').value;s.pass=$('set_pass').value||'1234';setS(s);toast('設定已儲存')}
 function addProduct(){
@@ -457,10 +495,10 @@ function setStatus(id,st){const os=getO();const o=os.find(x=>x.id===id);o.status
 function delO(id){if(!confirm('確定刪除此訂單？'))return;setO(getO().filter(x=>x.id!==id));renderAdmin()}
 function exportOrders(){
   const os=getO();if(!os.length){toast('沒有訂單');return}
-  const csv='訂單編號,開單者,聯絡方式,商品,單價,數量,總價,狀態,時間,備註\n'+os.map(o=>[o.id,o.buyer,o.contact,o.productName,o.price,o.qty,o.total,o.status,o.time,(o.note||'').replace(/,/g,'，')].map(v=>`"${v}"`).join(',')).join('\n');
+  const csv='訂單編號,開單者,帳號,聯絡方式,商品,單價,數量,總價,狀態,時間,備註\n'+os.map(o=>[o.id,o.buyer,o.buyerUser||'',o.contact,o.productName,o.price,o.qty,o.total,o.status,o.time,(o.note||'').replace(/,/g,'，')].map(v=>`"${v}"`).join(',')).join('\n');
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(["\ufeff"+csv],{type:'text/csv'}));a.download='gh0st-orders.csv';a.click();
 }
-function resetDemo(){if(!confirm('重置為示範商品並清空訂單？'))return;localStorage.removeItem(LS_P);localStorage.removeItem(LS_O);location.reload()}
+function resetDemo(){if(!confirm('重置為示範商品並清空訂單與所有帳號？'))return;localStorage.removeItem(LS_P);localStorage.removeItem(LS_O);localStorage.removeItem(LS_U);localStorage.removeItem(LS_SESS);location.reload()}
 
 renderShop();
 renderAccount();
