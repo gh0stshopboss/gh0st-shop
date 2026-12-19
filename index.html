@@ -61,6 +61,10 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:30px}
 .hidden{display:none!important}
 .flex{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .s-已封鎖{background:#ef444433;color:#fca5a5;border:1px solid #ef444466}
+.s-管理員{background:#f59e0b33;color:#fbbf24;border:1px solid #f59e0b88}
+.chatroom{height:360px}
+.chatroom .msg{max-width:85%}
+.mention{color:#fbbf24;font-weight:800}
 .s-正常{background:#22c55e33;color:#4ade80;border:1px solid #22c55e66}
 .btn-bad{background:#7f1d1d;color:#fecaca;border:1px solid #ef4444}
 </style>
@@ -74,6 +78,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:30px}
       <button data-tab="create">📝 開單</button>
       <button data-tab="my">📦 我的訂單</button>
       <button data-tab="channel">💬 私人頻道</button>
+      <button data-tab="chatroom" id="chatTabBtn">💬 聊天室</button>
       <button data-tab="account" id="accTabBtn">👤 登入/註冊</button>
       <button data-tab="admin">🔐 老闆後台</button>
     </div>
@@ -86,7 +91,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:30px}
     <div class="hero">
       <div>
         <h1>👻 gh0st商城</h1>
-        <p>知道連結的都可以進來。先註冊<strong>商城帳號（名字＋帳號＋密碼，不用 Google）</strong> → 登入開單 → 訂單綁定你的帳號 → 自動建立你與老闆的<strong>私人頻道</strong>。</p>
+        <p>知道連結的都可以進來。先註冊<strong>商城帳號（名字＋帳號＋密碼，不用 Google）</strong> → 登入開單 → 訂單綁定你的帳號 → 自動建立你與老闆的<strong>私人頻道</strong>，還可進<strong>聊天室</strong>大家聊天。</p>
         <div class="flex">
           <button class="btn btn-p" onclick="goTab('create')">立即開單</button>
           <button class="btn btn-g" onclick="copyShopLink()">🔗 複製商城連結</button>
@@ -212,6 +217,21 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:30px}
     </div>
   </section>
 
+  <!-- CHATROOM -->
+  <section id="tab-chatroom" class="hidden">
+    <div class="panel">
+      <h2 style="margin:0">💬 聊天室 <span class="small">（登入後可發言・管理員可刪訊息）</span></h2>
+      <p class="muted" id="chatUserHint">登入商城帳號後即可在聊天室發言。</p>
+      <div class="chat chatroom" id="roomBox"><div class="sys">載入中…</div></div>
+      <div class="flex" style="margin-top:8px">
+        <input id="roomInput" placeholder="輸入訊息，@名字 可提及對方…">
+        <button class="btn btn-p" onclick="sendRoomMsg()">送出</button>
+        <button class="btn btn-g" onclick="clearRoom()">🗑 清空聊天室（管理員）</button>
+      </div>
+      <div class="small" style="margin-top:8px" id="roomMeta"></div>
+    </div>
+  </section>
+
   <!-- ADMIN -->
   <section id="tab-admin" class="hidden">
     <div class="panel">
@@ -237,7 +257,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:30px}
         <div class="flex" style="margin-top:10px"><button class="btn btn-p" onclick="saveSettings()">儲存設定</button></div>
 
         <h3>👥 商城帳號列表 <span class="small">（誰註冊了、誰開了幾單｜可封鎖/解除封鎖/刪除）</span></h3>
-        <div class="flex"><input id="q_user" placeholder="搜尋帳號/名字" style="max-width:240px" oninput="renderAdmin()"><select id="filterUserStatus" onchange="renderAdmin()"><option value="">全部</option><option value="正常">正常</option><option value="已封鎖">已封鎖</option></select><span class="small" id="userCount"></span></div>
+        <div class="flex"><input id="q_user" placeholder="搜尋帳號/名字" style="max-width:240px" oninput="renderAdmin()"><select id="filterUserStatus" onchange="renderAdmin()"><option value="">全部</option><option value="正常">正常</option><option value="已封鎖">已封鎖</option><option value="管理員">管理員</option><option value="使用者">使用者</option></select><span class="small" id="userCount"></span></div>
         <div id="adminUsers"></div>
         <h3>➕ 上架商品</h3>
         <div class="grid2">
@@ -261,12 +281,12 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:30px}
     </div>
   </section>
 
-  <footer>👻 gh0st商城 • 帳號制（名字＋帳號＋密碼，不用 Google）• 知道連結可進來註冊 • 一單一私人頻道</footer>
+  <footer>👻 gh0st商城 • 帳號制（名字＋帳號＋密碼，不用 Google）• 管理員制 • 聊天室 • 一單一私人頻道</footer>
 </div>
 <div class="toast" id="toast"></div>
 
 <script>
-const LS_P='gh0st_products', LS_O='gh0st_orders', LS_S='gh0st_settings', LS_U='gh0st_users', LS_SESS='gh0st_session';
+const LS_P='gh0st_products', LS_O='gh0st_orders', LS_S='gh0st_settings', LS_U='gh0st_users', LS_SESS='gh0st_session', LS_CHAT='gh0st_chatroom';
 const $=id=>document.getElementById(id);
 function toast(t){const e=$('toast');e.textContent=t;e.style.display='block';setTimeout(()=>e.style.display='none',2200)}
 function uid(){return 'GH-'+Math.random().toString(36).slice(2,8).toUpperCase()}
@@ -284,6 +304,14 @@ function setUsers(u){localStorage.setItem(LS_U,JSON.stringify(u))}
 function getSessionUser(){try{const id=localStorage.getItem(LS_SESS);if(!id)return null;return (getUsers()||[]).find(u=>u.id===id)||null}catch{return null}}
 function isBlocked(u){return !!u&&(u.blocked===true||u.status==='已封鎖')}
 function blockReason(u){return isBlocked(u)?(u.blockReason||'已被老闆封鎖'):'正常'}
+function isAdminUser(u){return !!u&&(u.role==='admin'||u.isAdmin===true)}
+function roleLabel(u){return isAdminUser(u)?'管理員':'使用者'}
+function canManageUsers(){ // 老闆後台密碼登入 OR 目前登入者是管理員帳號
+  try{if(sessionStorage.getItem('gh0st_admin')==='1')return true}catch(e){}
+  return isAdminUser(getSessionUser());
+}
+function getChat(){try{return JSON.parse(localStorage.getItem(LS_CHAT))||[]}catch{return[]}}
+function setChat(c){localStorage.setItem(LS_CHAT,JSON.stringify(c.slice(-500)))}
 function setSession(id){id?localStorage.setItem(LS_SESS,id):localStorage.removeItem(LS_SESS)}
 function priceNum(p){if(p==null)return null;if(typeof p==='number')return p;const m=String(p).match(/[0-9]+(\.[0-9]+)?/);return m?parseFloat(m[0]):null}
 function priceShow(p){if(p==null||p==='')return '';const v=(typeof p==='object')?p.price:p;return String(v??'')}
@@ -297,29 +325,31 @@ if(!localStorage.getItem(LS_P)){
   ]);
 }
 if(!localStorage.getItem(LS_S)){setS({announce:'歡迎來到 gh0st商城！先註冊帳號（名字＋帳號＋密碼）登入後開單，訂單會綁定你的帳號。',pass:'1234'})}
-if(!localStorage.getItem(LS_U)){setUsers([{id:'u_demo',name:'示範使用者',user:'demo',passHash:hashPw('1234'),contact:'DC: demo',created:now()}])}
+if(!localStorage.getItem(LS_U)){setUsers([{id:'u_demo',name:'示範使用者',user:'demo',passHash:hashPw('1234'),contact:'DC: demo',created:now(),role:'user'}])}
+if(!localStorage.getItem(LS_CHAT)){setChat([{id:'c_welcome',userId:'sys',user:'gh0st商城',name:'👻 gh0st商城',role:'admin',text:'歡迎來到 gh0st聊天室！登入帳號後就可以在這裡發言，管理員也可以在這裡幫忙回覆。',time:now()}])}
 
 // tabs
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>goTab(b.dataset.tab));
 function goTab(t,force){
   if(t==='create'&&!getSessionUser()&&!force){goTab('account');toast('請先登入/註冊商城帳號再開單');return}
   if(t==='create'&&isBlocked(getSessionUser())&&!force){toast('你的帳號已被封鎖，無法開單');return}
+  if(t==='admin'&&getSessionUser()&&!canManageUsers()){/* 一般使用者仍可到後台登入頁用老闆密碼，不擋 */}
   document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('active',b.dataset.tab===t));
-  ['shop','create','my','channel','account','admin'].forEach(k=>{const el=$('tab-'+k);if(el)el.classList.toggle('hidden',k!==t)});
-  if(t==='shop')renderShop(); if(t==='admin')renderAdmin(); if(t==='my')renderMy(); if(t==='account')renderAccount(); if(t==='create')syncOrderForm();
+  ['shop','create','my','channel','chatroom','account','admin'].forEach(k=>{const el=$('tab-'+k);if(el)el.classList.toggle('hidden',k!==t)});
+  if(t==='shop')renderShop(); if(t==='admin')renderAdmin(); if(t==='my')renderMy(); if(t==='account')renderAccount(); if(t==='create')syncOrderForm(); if(t==='chatroom')renderRoom();
 }
 function syncOrderForm(){const u=getSessionUser();const h=$('orderUserHint');if(h)h.innerHTML=u?(isBlocked(u)?`🚫 帳號 <b>${esc(u.name)}</b> (@${esc(u.user)}) 已被封鎖，無法開單。`:`👤 已登入：<b>${esc(u.name)}</b>（@<span class="kbd">${esc(u.user)}</span>）開的單會綁定這個帳號。`):'登入商城帳號後即可開單，訂單會綁定你的帳號。';if(u){$('f_name').value=u.name;if(u.contact)$('f_contact').value=u.contact}}
 function renderAccount(){
   const u=getSessionUser(); const btn=$('accTabBtn'); if(btn)btn.textContent=u?`👤 ${u.name} (@${u.user})`:'👤 登入/註冊';
   $('accLoggedOut').classList.toggle('hidden',!!u); $('accLoggedIn').classList.toggle('hidden',!u);
-  if(u){$('accNameShow').textContent=u.name+(isBlocked(u)?' 🚫已封鎖':'');$('accUserShow').textContent=u.user;$('accCreated').textContent='建立於 '+u.created+(isBlocked(u)?'｜封鎖原因：'+blockReason(u):'');$('edit_name').value=u.name;$('edit_contact').value=u.contact||'';$('edit_pass').value='';syncOrderForm()}
+  if(u){$('accNameShow').textContent=u.name+(isBlocked(u)?' 🚫已封鎖':'');$('accUserShow').textContent=u.user;$('accCreated').innerHTML='建立於 '+esc(u.created)+'｜身分：<b>'+esc(roleLabel(u))+'</b>'+(isBlocked(u)?'｜封鎖原因：'+esc(blockReason(u)):'');$('edit_name').value=u.name;$('edit_contact').value=u.contact||'';$('edit_pass').value='';syncOrderForm()}
 }
 function registerAccount(){
   const name=$('r_name').value.trim(), user=$('r_user').value.trim().toLowerCase(), pass=$('r_pass').value, pass2=$('r_pass2').value, contact=$('r_contact').value.trim();
   if(!name){toast('請填名字');return} if(!user){toast('請填帳號');return} if(!/^[a-z0-9_.-]+$/i.test(user)){toast('帳號只能用英文數字 _ . -');return}
   if(pass.length<4){toast('密碼至少 4 碼');return} if(pass!==pass2){toast('兩次密碼不一致');return}
   const users=getUsers()||[]; const _ex=users.find(x=>x.user===user); if(_ex){toast(isBlocked(_ex)?'這個帳號已被封鎖，無法重新註冊':'這個帳號已被註冊');return}
-  const nu={id:'u_'+Date.now(),name,user,passHash:hashPw(pass),contact,created:now()}; users.push(nu); setUsers(users); setSession(nu.id);
+  const nu={id:'u_'+Date.now(),name,user,passHash:hashPw(pass),contact,created:now(),role:'user',blocked:false,status:'正常'}; users.push(nu); setUsers(users); setSession(nu.id);
   $('r_pass').value='';$('r_pass2').value=''; renderAccount(); toast('註冊成功，已自動登入：'+nu.name); goTab('create',true);
 }
 function loginAccount(){
@@ -431,6 +461,42 @@ function sendMsg(){
 }
 $('chatInput')?.addEventListener('keydown',e=>{if(e.key==='Enter')sendMsg()});
 
+// chatroom
+function renderRoom(){
+  const me=getSessionUser(); const box=$('roomBox'); const hint=$('chatUserHint'); const meta=$('roomMeta');
+  if(hint)hint.innerHTML=me?`👤 以 <b>${esc(me.name)}</b> (@${esc(me.user)}) ${isAdminUser(me)?'🛡️<span class="status s-管理員">管理員</span>':''} 身分發言`:'登入商城帳號後即可在聊天室發言。';
+  const msgs=getChat();
+  if(meta)meta.textContent=msgs.length?`共 ${msgs.length} 則訊息（顯示今天這台裝置上的聊天室）`:'尚無訊息';
+  const canDel=canManageUsers();
+  box.innerHTML=msgs.map(m=>{
+    const mine=me&&m.userId===me.id;
+    const isSys=m.userId==='sys';
+    const txt=esc(m.text).replace(/@([A-Za-z0-9_\u4e00-\u9fff]+)/g,'<span class="mention">@$1</span>');
+    if(isSys)return `<div class="sys">${txt}<br><span class="small">${esc(m.time)}</span></div>`;
+    return `<div class="msg ${mine?'me':'other'}"><b>${esc(m.name)}</b> <span class="kbd">@${esc(m.user)}</span>${m.role==='admin'?' <span class="status s-管理員">管理員</span>':''}<br>${txt}<br><span class="small">${esc(m.time)}</span>${canDel?` <button class="btn btn-g" style="padding:2px 8px;font-size:11px" onclick="deleteRoomMsg('${m.id}')">刪除</button>`:''}</div>`;
+  }).join('')||'<div class="sys">尚無訊息，來說第一句吧！</div>';
+  box.scrollTop=99999;
+}
+function sendRoomMsg(){
+  const me=getSessionUser(); if(!me){toast('請先登入/註冊商城帳號');goTab('account');return}
+  if(isBlocked(me)){toast('你的帳號已被封鎖，無法發言');return}
+  const inp=$('roomInput'); const text=inp.value.trim(); if(!text){toast('請輸入訊息');return}
+  const msgs=getChat(); msgs.push({id:'c_'+Date.now(),userId:me.id,user:me.user,name:me.name,role:roleLabel(me),text,time:now()});
+  setChat(msgs); inp.value=''; renderRoom();
+}
+function deleteRoomMsg(id){
+  if(!canManageUsers()){toast('只有管理員可以刪訊息');return}
+  if(!confirm('確定刪除這則聊天室訊息？'))return;
+  setChat(getChat().filter(m=>m.id!==id)); renderRoom(); toast('已刪除訊息');
+}
+function clearRoom(){
+  if(!canManageUsers()){toast('只有老闆/管理員可以清空聊天室');return}
+  if(!confirm('確定清空整個聊天室？此操作無法復原。'))return;
+  setChat([{id:'c_welcome2',userId:'sys',user:'gh0st商城',name:'👻 gh0st商城',role:'admin',text:'聊天室已由管理員清空，歡迎重新開始聊天！',time:now()}]);
+  renderRoom(); toast('聊天室已清空');
+}
+$('roomInput')?.addEventListener('keydown',e=>{if(e.key==='Enter')sendRoomMsg()});
+
 // admin
 let isAdmin=sessionStorage.getItem('gh0st_admin')==='1';
 function adminLogin(){
@@ -438,25 +504,42 @@ function adminLogin(){
   if($('adminPass').value===(s.pass||'1234')){isAdmin=true;sessionStorage.setItem('gh0st_admin','1');renderAdmin();toast('老闆登入成功')}
   else toast('密碼錯誤');
 }
-function adminLogout(){isAdmin=false;sessionStorage.removeItem('gh0st_admin');renderAdmin()}
+function adminLogout(){isAdmin=false;sessionStorage.removeItem('gh0st_admin');renderAdmin();toast(isAdminUser(getSessionUser())?'已離開老闆後台（管理員帳號仍登入中）':'已登出後台')}
 function renderAdmin(){
-  $('loginBox').classList.toggle('hidden',isAdmin);
-  $('adminBox').classList.toggle('hidden',!isAdmin);
-  if(!isAdmin)return;
+  const _mgr = isAdmin || isAdminUser(getSessionUser());
+  $('loginBox').classList.toggle('hidden',_mgr);
+  $('adminBox').classList.toggle('hidden',!_mgr);
+  if(!_mgr)return;
   const s=getS(); $('set_announce').value=s.announce||''; $('set_pass').value=s.pass||'';
   const ps=getP();
   const _orders=getO(); let _users=getUsers()||[];
   const _q=($('q_user')?.value||'').trim().toLowerCase(); const _fs=$('filterUserStatus')?.value||'';
   if(_q)_users=_users.filter(u=>u.user.includes(_q)||u.name.toLowerCase().includes(_q));
-  if(_fs==='正常')_users=_users.filter(u=>!isBlocked(u)); if(_fs==='已封鎖')_users=_users.filter(u=>isBlocked(u));
+  if(_fs==='正常')_users=_users.filter(u=>!isBlocked(u)); if(_fs==='已封鎖')_users=_users.filter(u=>isBlocked(u)); if(_fs==='管理員')_users=_users.filter(u=>isAdminUser(u)); if(_fs==='使用者')_users=_users.filter(u=>!isAdminUser(u));
   if($('userCount'))$('userCount').textContent=`（顯示 ${_users.length} 個）`;
-  const au=$('adminUsers'); if(au)au.innerHTML=_users.map(u=>{const c=_orders.filter(o=>o.buyerId===u.id).length;const blk=isBlocked(u);const isDemo=u.id==='u_demo';return `<div class="order" ${blk?'style="opacity:.75;border-color:#ef444488"':''}><div><b>${esc(u.name)}</b> <span class="kbd">@${esc(u.user)}</span> ${blk?'<span class="status s-已封鎖">已封鎖</span>':'<span class="status s-正常">正常</span>'}${isDemo?' <span class="tag">示範</span>':''}<br><span class="small">${esc(u.contact||'無聯絡方式')}・註冊：${esc(u.created)}・開單 ${c} 筆${blk?`<br>🚫 封鎖原因：${esc(blockReason(u))} ${u.blockedAt?`・${esc(u.blockedAt)}`:''}`:''}</span></div><div class="flex">${blk?`<button class="btn btn-g" onclick="unblockUser('${u.id}')">解除封鎖</button>`:`<button class="btn btn-bad" onclick="blockUser('${u.id}')">封鎖</button>`}<button class="btn btn-g" onclick="viewUserOrders('${u.id}')">看訂單</button><button class="btn btn-bad" onclick="deleteUser('${u.id}')" ${isDemo?'disabled title="示範帳號不可刪除"':''}>刪除帳號</button></div></div>`}).join('')||'<p class="muted">尚無符合的帳號</p>';
+  const au=$('adminUsers'); if(au)au.innerHTML=_users.map(u=>{const c=_orders.filter(o=>o.buyerId===u.id).length;const blk=isBlocked(u);const isDemo=u.id==='u_demo';const adm=isAdminUser(u);return `<div class="order" ${blk?'style="opacity:.75;border-color:#ef444488"':''}><div><b>${esc(u.name)}</b> <span class="kbd">@${esc(u.user)}</span> ${blk?'<span class="status s-已封鎖">已封鎖</span>':'<span class="status s-正常">正常</span>'}${adm?' <span class="status s-管理員">🛡️ 管理員</span>':' <span class="tag">使用者</span>'}${isDemo?' <span class="tag">示範</span>':''}<br><span class="small">${esc(u.contact||'無聯絡方式')}・註冊：${esc(u.created)}・開單 ${c} 筆${blk?`<br>🚫 封鎖原因：${esc(blockReason(u))} ${u.blockedAt?`・${esc(u.blockedAt)}`:''}`:''}</span></div><div class="flex">${blk?`<button class="btn btn-g" onclick="unblockUser('${u.id}')">解除封鎖</button>`:`<button class="btn btn-bad" onclick="blockUser('${u.id}')">封鎖</button>`}${adm?`<button class="btn btn-g" onclick="demoteUser('${u.id}')">降為使用者</button>`:`<button class="btn btn-p" onclick="promoteUser('${u.id}')">升為管理員</button>`}<button class="btn btn-g" onclick="viewUserOrders('${u.id}')">看訂單</button><button class="btn btn-bad" onclick="deleteUser('${u.id}')" ${isDemo?'disabled title="示範帳號不可刪除"':''}>刪除帳號</button></div></div>`}).join('')||'<p class="muted">尚無符合的帳號</p>';
   $('adminProducts').innerHTML=ps.map(p=>`<div class="order"><div><b>${esc(p.name)}</b> — ${esc(priceShow(p.price))} ${p.on==1?'🟢上架中':'🔴已下架'}<br><span class="small">${esc(p.desc||'')}</span></div><div class="flex"><button class="btn btn-g" onclick="toggleP('${p.id}')">${p.on==1?'下架':'上架'}</button><button class="btn btn-g" onclick="delP('${p.id}')">刪除</button></div></div>`).join('');
   const f=$('filterStatus').value; const all=getO(); const list=f?all.filter(o=>o.status===f):all;
   $('orderCount').textContent=`（共 ${all.length} 單）`;
   $('adminOrders').innerHTML=list.map(o=>`<div class="order"><div><b>👤 ${esc(o.buyer)}${o.buyerUser?` <span class="kbd">@${esc(o.buyerUser)}</span>`:''}</b> <span class="small">${esc(o.contact)}</span><br><b>${esc(o.productName)}</b> x${o.qty} = ${esc(o.total)}<br><span class="small">${o.id}・${esc(o.time)}・備註：${esc(o.note||'無')}・留言${o.messages.length}則</span></div><div class="flex"><span class="status s-${o.status}">${o.status}</span><select onchange="setStatus('${o.id}',this.value)">${['待處理','已確認','已完成','已取消'].map(st=>`<option ${o.status===st?'selected':''}>${st}</option>`).join('')}</select><button class="btn btn-p" onclick="goChannel('${o.id}')">勘單→私人頻道</button><button class="btn btn-g" onclick="delO('${o.id}')">刪除</button></div></div>`).join('')||'<p class="muted">還沒有人開單，把連結分享出去吧！</p>';
 }
+function promoteUser(id){
+  if(!canManageUsers()){toast('只有老闆/管理員可以升管理員');return}
+  const users=getUsers()||[]; const u=users.find(x=>x.id===id); if(!u)return;
+  if(!confirm(`確定把 ${u.name} (@${u.user}) 升為管理員？\n管理員可以進老闆後台管理帳號/商品/訂單，並刪除聊天室訊息。`))return;
+  u.role='admin'; u.isAdmin=true; u.promotedAt=now(); setUsers(users);
+  toast(`已把 ${u.name} 升為管理員`); renderAdmin(); renderAccount(); renderRoom();
+}
+function demoteUser(id){
+  if(!canManageUsers()){toast('只有老闆/管理員可以降級');return}
+  const users=getUsers()||[]; const u=users.find(x=>x.id===id); if(!u)return;
+  const me=getSessionUser(); if(me&&me.id===id){toast('不能把自己降級，請請老闆處理');return}
+  if(!confirm(`確定把 ${u.name} (@${u.user}) 降為一般使用者？`))return;
+  u.role='user'; u.isAdmin=false; delete u.promotedAt; setUsers(users);
+  toast(`已把 ${u.name} 降為使用者`); renderAdmin(); renderAccount(); renderRoom();
+}
 function blockUser(id){
+  if(!canManageUsers()){toast('只有老闆/管理員可以封鎖');return}
   const users=getUsers()||[]; const u=users.find(x=>x.id===id); if(!u)return;
   const reason=prompt(`封鎖 ${u.name} (@${u.user})\n請輸入封鎖原因（可留空）：`,'');
   if(reason===null)return;
@@ -465,14 +548,17 @@ function blockUser(id){
   toast(`已封鎖 ${u.name} (@${u.user})`); renderAdmin(); renderAccount();
 }
 function unblockUser(id){
+  if(!canManageUsers()){toast('只有老闆/管理員可以解除封鎖');return}
   const users=getUsers()||[]; const u=users.find(x=>x.id===id); if(!u)return; if(!confirm(`確定解除 ${u.name} (@${u.user}) 的封鎖？`))return;
   u.blocked=false; u.status='正常'; u.blockReason=''; u.blockedAt=''; setUsers(users); toast(`已解除封鎖 ${u.name}`); renderAdmin(); renderAccount();
 }
 function deleteUser(id){
+  if(!canManageUsers()){toast('只有老闆/管理員可以刪除帳號');return}
   const users=getUsers()||[]; const u=users.find(x=>x.id===id); if(!u)return; if(id==='u_demo'){toast('示範帳號不可刪除');return}
   const oc=(getO()||[]).filter(o=>o.buyerId===id).length;
   if(!confirm(`確定刪除帳號 ${u.name} (@${u.user})？\n\n此帳號有 ${oc} 筆訂單。刪除後：帳號無法再登入，歷史訂單會保留但標示為已刪除帳號。此操作無法復原。`))return;
   setUsers(users.filter(x=>x.id!==id));
+  try{const _ch=getChat();_ch.forEach(m=>{if(m.userId===id){m.name=m.name+'（已刪除）';m.role='user'}});setChat(_ch)}catch(e){}renderRoom();
   const orders=getO(); orders.forEach(o=>{if(o.buyerId===id){o.buyerId='deleted';o.buyerDeleted=true;o.messages.push({who:'sys',text:`老闆已刪除開單者帳號 ${u.name} (@${u.user})`,time:now()})}}); setO(orders);
   if(localStorage.getItem(LS_SESS)===id)setSession(null);
   toast(`已刪除帳號 ${u.name}`); renderAdmin(); renderAccount();
@@ -498,10 +584,11 @@ function exportOrders(){
   const csv='訂單編號,開單者,帳號,聯絡方式,商品,單價,數量,總價,狀態,時間,備註\n'+os.map(o=>[o.id,o.buyer,o.buyerUser||'',o.contact,o.productName,o.price,o.qty,o.total,o.status,o.time,(o.note||'').replace(/,/g,'，')].map(v=>`"${v}"`).join(',')).join('\n');
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(["\ufeff"+csv],{type:'text/csv'}));a.download='gh0st-orders.csv';a.click();
 }
-function resetDemo(){if(!confirm('重置為示範商品並清空訂單與所有帳號？'))return;localStorage.removeItem(LS_P);localStorage.removeItem(LS_O);localStorage.removeItem(LS_U);localStorage.removeItem(LS_SESS);location.reload()}
+function resetDemo(){if(!confirm('重置為示範商品並清空訂單與所有帳號？'))return;localStorage.removeItem(LS_P);localStorage.removeItem(LS_O);localStorage.removeItem(LS_U);localStorage.removeItem(LS_SESS);localStorage.removeItem(LS_CHAT);location.reload()}
 
 renderShop();
 renderAccount();
+try{renderRoom()}catch(e){}
 $('l_pass')?.addEventListener('keydown',e=>{if(e.key==='Enter')loginAccount()});
 </script>
 </body>
