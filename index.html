@@ -62,6 +62,15 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:30px}
 .flex{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .s-已封鎖{background:#ef444433;color:#fca5a5;border:1px solid #ef444466}
 .s-管理員{background:#f59e0b33;color:#fbbf24;border:1px solid #f59e0b88}
+.av{width:44px;height:44px;border-radius:50%;display:inline-grid;place-items:center;font-size:24px;background:#232b52;border:2px solid var(--line);overflow:hidden;flex:0 0 auto;vertical-align:middle}
+.av img{width:100%;height:100%;object-fit:cover}
+.av-sm{width:28px;height:28px;font-size:16px}
+.av-lg{width:72px;height:72px;font-size:36px}
+.bio{background:#0d1226;border:1px solid var(--line);border-radius:12px;padding:10px 12px;white-space:pre-wrap;word-break:break-word}
+.avatar-grid{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.avatar-grid button{width:46px;height:46px;border-radius:50%;font-size:24px;background:#0d1226;border:2px solid var(--line);cursor:pointer}
+.avatar-grid button.sel{border-color:var(--acc2);box-shadow:0 0 0 2px #00e5cc55}
+.avatar-grid button img{width:100%;height:100%;object-fit:cover;border-radius:50%}
 .chatroom{height:360px}
 .chatroom .msg{max-width:85%}
 .mention{color:#fbbf24;font-weight:800}
@@ -79,6 +88,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:30px}
       <button data-tab="my">📦 我的訂單</button>
       <button data-tab="channel">💬 私人頻道</button>
       <button data-tab="chatroom" id="chatTabBtn">💬 聊天室</button>
+      <button data-tab="members">👥 成員</button>
       <button data-tab="account" id="accTabBtn">👤 登入/註冊</button>
       <button data-tab="admin">🔐 老闆後台</button>
     </div>
@@ -161,7 +171,12 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:30px}
             <label>帳號 *（登入用，英文/數字）</label><input id="r_user" placeholder="例如：awei123">
             <label>密碼 *（至少 4 碼）</label><input id="r_pass" type="password" placeholder="設定密碼">
             <label>確認密碼 *</label><input id="r_pass2" type="password" placeholder="再打一次密碼">
-            <label>聯絡方式（選填）</label><input id="r_contact" placeholder="例如：DC: awei">
+            <label>你的簡介 Bio（選填，之後可改）</label><textarea id="r_bio" placeholder="例如：學生｜愛打遊戲｜晚上8點後回訊息" maxlength="200"></textarea>
+            <label>頭像（選一個，或貼圖片網址）</label>
+            <div class="flex"><span class="av av-lg" id="r_avatarPreview">👻</span><div>
+              <div class="avatar-grid" id="r_avatarGrid"></div>
+              <input id="r_avatarUrl" placeholder="或貼頭像圖片網址 https://..." style="margin-top:6px" oninput="previewRegAvatar()">
+            </div></div>
             <div style="margin-top:12px"><button class="btn btn-p" onclick="registerAccount()">註冊帳號</button></div>
           </div>
         </div>
@@ -170,18 +185,40 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:30px}
         <div class="grid2">
           <div class="panel" style="margin-top:0">
             <b>✅ 已登入</b>
-            <p style="margin:8px 0">名字：<b id="accNameShow"></b><br>帳號：<span class="kbd" id="accUserShow"></span><br><span class="small" id="accCreated"></span></p>
+            <div class="flex" style="margin-top:8px"><span class="av av-lg" id="accAvatarShow">👻</span><div>
+              <div>名字：<b id="accNameShow"></b></div>
+              <div>帳號：<span class="kbd" id="accUserShow"></span></div>
+              <div class="small" id="accCreated"></div>
+            </div></div>
+            <label>你的簡介</label><div class="bio" id="accBioShow">尚未填寫簡介，到右邊編輯。</div>
             <div class="flex"><button class="btn btn-p" onclick="goTab('create')">去開單</button><button class="btn btn-g" onclick="goTab('my')">看我的訂單</button><button class="btn btn-g" onclick="logoutAccount()">登出</button></div>
           </div>
           <div>
             <h3 style="margin-top:0">✏️ 修改個人資料</h3>
+            <label>頭像</label>
+            <div class="flex"><span class="av av-lg" id="edit_avatarPreview">👻</span><div style="flex:1;min-width:220px">
+              <div class="avatar-grid" id="edit_avatarGrid"></div>
+              <input id="edit_avatarUrl" placeholder="或貼頭像圖片網址 https://..." style="margin-top:6px" oninput="previewEditAvatar()">
+              <input id="edit_avatarFile" type="file" accept="image/*" style="margin-top:6px" onchange="onAvatarFileChange(event)">
+              <div class="small">上傳照片會縮小存這台裝置；不想用照片選上面 emoji 也行。</div>
+            </div></div>
             <label>新名字</label><input id="edit_name">
             <label>新聯絡方式</label><input id="edit_contact">
+            <label>你的簡介 Bio（200字內）</label><textarea id="edit_bio" maxlength="200" placeholder="例如：學生｜愛打遊戲｜晚上8點後回訊息"></textarea>
             <label>新密碼（留空＝不改）</label><input id="edit_pass" type="password" placeholder="留空不改">
             <div style="margin-top:10px"><button class="btn btn-g" onclick="saveProfile()">儲存</button></div>
           </div>
         </div>
       </div>
+    </div>
+  </section>
+
+  <!-- MEMBER WALL -->
+  <section id="tab-members" class="hidden">
+    <div class="panel">
+      <h2 style="margin:0">👥 商城成員簡介牆</h2>
+      <p class="muted">每個人的頭像、名字、簡介都顯示在這裡，登入後可按「看簡介」私聊開單的人。</p>
+      <div class="row" id="memberWall"></div>
     </div>
   </section>
 
@@ -306,6 +343,24 @@ function isBlocked(u){return !!u&&(u.blocked===true||u.status==='已封鎖')}
 function blockReason(u){return isBlocked(u)?(u.blockReason||'已被老闆封鎖'):'正常'}
 function isAdminUser(u){return !!u&&(u.role==='admin'||u.isAdmin===true)}
 function roleLabel(u){return isAdminUser(u)?'管理員':'使用者'}
+const AVATAR_EMOJIS=['👻','😎','🦊','🐯','🐼','🦉','🌙','⭐','🔥','🎮','👑','🍓','🐱','🦄','🚀','💎'];
+function avatarOf(u){if(!u)return '👻';if(u.avatarUrl&&/^https?:\/\//i.test(u.avatarUrl))return u.avatarUrl;if(u.avatarFile&&String(u.avatarFile).startsWith('data:image'))return u.avatarFile;if(u.avatar&&!/^https?:/i.test(u.avatar)&&!String(u.avatar).startsWith('data:'))return u.avatar;if(u.avatarUrl)return u.avatarUrl;return u.avatar||'👻'}
+function avatarHTML(u,cls){cls=cls||'';const a=avatarOf(u);const isImg=/^https?:\/\//i.test(a)||String(a).startsWith('data:image');return `<span class="av ${cls}">${isImg?`<img src="${esc(a)}" alt="">`:esc(a||'👻')}</span>`}
+let _regAvatar='👻'; let _editAvatar=null;
+function buildAvatarGrid(elId,selected,onPick){
+  const el=document.getElementById(elId); if(!el)return;
+  el.innerHTML=AVATAR_EMOJIS.map(e=>`<button type="button" class="${e===selected?'sel':''}" onclick="${onPick}('${e}')">${e}</button>`).join('');
+}
+function pickRegAvatar(e){_regAvatar=e;const u=document.getElementById('r_avatarUrl');if(u)u.value='';const pr=document.getElementById('r_avatarPreview');if(pr)pr.textContent=e;buildAvatarGrid('r_avatarGrid',e,'pickRegAvatar')}
+function previewRegAvatar(){const v=(document.getElementById('r_avatarUrl')?.value||'').trim();const pr=document.getElementById('r_avatarPreview');if(!pr)return;if(/^https?:\/\//i.test(v)){pr.innerHTML=`<img src="${esc(v)}">`;_regAvatar=v}else{pr.textContent=_regAvatar||'👻'}}
+function pickEditAvatar(e){_editAvatar=e;const u=document.getElementById('edit_avatarUrl');if(u)u.value='';const f=document.getElementById('edit_avatarFile');if(f)f.value='';const pr=document.getElementById('edit_avatarPreview');if(pr)pr.textContent=e;buildAvatarGrid('edit_avatarGrid',e,'pickEditAvatar')}
+function previewEditAvatar(){const v=(document.getElementById('edit_avatarUrl')?.value||'').trim();const pr=document.getElementById('edit_avatarPreview');if(!pr)return;if(/^https?:\/\//i.test(v)){pr.innerHTML=`<img src="${esc(v)}">`;_editAvatar=v}else{pr.textContent=_editAvatar||'👻'}}
+function onAvatarFileChange(ev){
+  const file=ev.target.files&&ev.target.files[0]; if(!file)return;
+  const img=new Image(); const url=URL.createObjectURL(file);
+  img.onload=()=>{const c=document.createElement('canvas');const max=256;const s=Math.min(1,max/Math.max(img.width,img.height));c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);_editAvatar=c.toDataURL('image/jpeg',0.82);const pr=document.getElementById('edit_avatarPreview');if(pr)pr.innerHTML=`<img src="${_editAvatar}">`;const u=document.getElementById('edit_avatarUrl');if(u)u.value='';buildAvatarGrid('edit_avatarGrid','', 'pickEditAvatar')};
+  img.src=url;
+}
 function canManageUsers(){ // 老闆後台密碼登入 OR 目前登入者是管理員帳號
   try{if(sessionStorage.getItem('gh0st_admin')==='1')return true}catch(e){}
   return isAdminUser(getSessionUser());
@@ -335,21 +390,21 @@ function goTab(t,force){
   if(t==='create'&&isBlocked(getSessionUser())&&!force){toast('你的帳號已被封鎖，無法開單');return}
   if(t==='admin'&&getSessionUser()&&!canManageUsers()){/* 一般使用者仍可到後台登入頁用老闆密碼，不擋 */}
   document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('active',b.dataset.tab===t));
-  ['shop','create','my','channel','chatroom','account','admin'].forEach(k=>{const el=$('tab-'+k);if(el)el.classList.toggle('hidden',k!==t)});
-  if(t==='shop')renderShop(); if(t==='admin')renderAdmin(); if(t==='my')renderMy(); if(t==='account')renderAccount(); if(t==='create')syncOrderForm(); if(t==='chatroom')renderRoom();
+  ['shop','create','my','channel','chatroom','members','account','admin'].forEach(k=>{const el=$('tab-'+k);if(el)el.classList.toggle('hidden',k!==t)});
+  if(t==='shop')renderShop(); if(t==='admin')renderAdmin(); if(t==='my')renderMy(); if(t==='account')renderAccount(); if(t==='create')syncOrderForm(); if(t==='chatroom')renderRoom(); if(t==='members')renderMembers();
 }
 function syncOrderForm(){const u=getSessionUser();const h=$('orderUserHint');if(h)h.innerHTML=u?(isBlocked(u)?`🚫 帳號 <b>${esc(u.name)}</b> (@${esc(u.user)}) 已被封鎖，無法開單。`:`👤 已登入：<b>${esc(u.name)}</b>（@<span class="kbd">${esc(u.user)}</span>）開的單會綁定這個帳號。`):'登入商城帳號後即可開單，訂單會綁定你的帳號。';if(u){$('f_name').value=u.name;if(u.contact)$('f_contact').value=u.contact}}
 function renderAccount(){
   const u=getSessionUser(); const btn=$('accTabBtn'); if(btn)btn.textContent=u?`👤 ${u.name} (@${u.user})`:'👤 登入/註冊';
   $('accLoggedOut').classList.toggle('hidden',!!u); $('accLoggedIn').classList.toggle('hidden',!u);
-  if(u){$('accNameShow').textContent=u.name+(isBlocked(u)?' 🚫已封鎖':'');$('accUserShow').textContent=u.user;$('accCreated').innerHTML='建立於 '+esc(u.created)+'｜身分：<b>'+esc(roleLabel(u))+'</b>'+(isBlocked(u)?'｜封鎖原因：'+esc(blockReason(u)):'');$('edit_name').value=u.name;$('edit_contact').value=u.contact||'';$('edit_pass').value='';syncOrderForm()}
+  if(u){$('accNameShow').textContent=u.name+(isBlocked(u)?' 🚫已封鎖':'');$('accUserShow').textContent=u.user;$('accCreated').innerHTML='建立於 '+esc(u.created)+'｜身分：<b>'+esc(roleLabel(u))+'</b>'+(isBlocked(u)?'｜封鎖原因：'+esc(blockReason(u)):'');$('edit_name').value=u.name;$('edit_contact').value=u.contact||'';$('edit_pass').value='';const _av=avatarOf(u);_editAvatar=_av;const _aS=$('accAvatarShow');if(_aS)_aS.outerHTML=avatarHTML(u,'av-lg').replace('class="av ','id="accAvatarShow" class="av ');const _bio=$('accBioShow');if(_bio)_bio.textContent=u.bio||'尚未填寫簡介，到右邊編輯。';const eb=$('edit_bio');if(eb)eb.value=u.bio||'';const eu=$('edit_avatarUrl');if(eu)eu.value=/^https?:\/\//i.test(_av)?_av:'';const ep=$('edit_avatarPreview');if(ep){const isImg=/^https?:\/\//i.test(_av)||String(_av).startsWith('data:image');ep.innerHTML=isImg?`<img src="${esc(_av)}">`:esc(_av||'👻')}buildAvatarGrid('edit_avatarGrid',AVATAR_EMOJIS.includes(_av)?_av:'','pickEditAvatar');syncOrderForm()}
 }
 function registerAccount(){
-  const name=$('r_name').value.trim(), user=$('r_user').value.trim().toLowerCase(), pass=$('r_pass').value, pass2=$('r_pass2').value, contact=$('r_contact').value.trim();
+  const name=$('r_name').value.trim(), user=$('r_user').value.trim().toLowerCase(), pass=$('r_pass').value, pass2=$('r_pass2').value, contact=$('r_contact').value.trim(); const bio=($('r_bio')?.value||'').trim().slice(0,200); const avUrl=($('r_avatarUrl')?.value||'').trim(); const avatar=/^https?:\/\//i.test(avUrl)?avUrl:(_regAvatar||'👻');
   if(!name){toast('請填名字');return} if(!user){toast('請填帳號');return} if(!/^[a-z0-9_.-]+$/i.test(user)){toast('帳號只能用英文數字 _ . -');return}
   if(pass.length<4){toast('密碼至少 4 碼');return} if(pass!==pass2){toast('兩次密碼不一致');return}
   const users=getUsers()||[]; const _ex=users.find(x=>x.user===user); if(_ex){toast(isBlocked(_ex)?'這個帳號已被封鎖，無法重新註冊':'這個帳號已被註冊');return}
-  const nu={id:'u_'+Date.now(),name,user,passHash:hashPw(pass),contact,created:now(),role:'user',blocked:false,status:'正常'}; users.push(nu); setUsers(users); setSession(nu.id);
+  const nu={id:'u_'+Date.now(),name,user,passHash:hashPw(pass),contact,bio,avatar,avatarUrl:/^https?:\/\//i.test(avatar)?avatar:'',created:now(),role:'user',blocked:false,status:'正常'}; users.push(nu); setUsers(users); setSession(nu.id);
   $('r_pass').value='';$('r_pass2').value=''; renderAccount(); toast('註冊成功，已自動登入：'+nu.name); goTab('create',true);
 }
 function loginAccount(){
@@ -361,7 +416,8 @@ function loginAccount(){
 function logoutAccount(){setSession(null);renderAccount();toast('已登出');goTab('account')}
 function saveProfile(){
   const u=getSessionUser(); if(!u)return; if(isBlocked(u)){toast('帳號已被封鎖');return} const users=getUsers(); const me=users.find(x=>x.id===u.id);
-  const nm=$('edit_name').value.trim(); if(nm)me.name=nm; me.contact=$('edit_contact').value.trim();
+  const nm=$('edit_name').value.trim(); if(nm)me.name=nm; me.contact=$('edit_contact').value.trim(); me.bio=($('edit_bio')?.value||'').trim().slice(0,200);
+  const _eu=($('edit_avatarUrl')?.value||'').trim(); if(/^https?:\/\//i.test(_eu)){me.avatar=_eu;me.avatarUrl=_eu;delete me.avatarFile}else if(_editAvatar){me.avatar=_editAvatar;if(String(_editAvatar).startsWith('data:image')){me.avatarFile=_editAvatar;me.avatarUrl=''}else{me.avatarUrl='';delete me.avatarFile}}
   const np=$('edit_pass').value; if(np){if(np.length<4){toast('新密碼至少 4 碼');return}me.passHash=hashPw(np)}
   setUsers(users); $('edit_pass').value=''; renderAccount(); toast('個人資料已儲存');
 }
@@ -461,6 +517,29 @@ function sendMsg(){
 }
 $('chatInput')?.addEventListener('keydown',e=>{if(e.key==='Enter')sendMsg()});
 
+// members wall
+function renderMembers(){
+  const wall=$('memberWall'); if(!wall)return;
+  const users=(getUsers()||[]).filter(u=>!isBlocked(u));
+  const me=getSessionUser();
+  wall.innerHTML=users.map(u=>{
+    const adm=isAdminUser(u);
+    return `<div class="card"><div class="bd">
+      <div class="flex">${avatarHTML(u,'av-lg')}<div><b>${esc(u.name)}</b> ${adm?'<span class="status s-管理員">🛡️ 管理員</span>':''}<br><span class="kbd">@${esc(u.user)}</span><br><span class="small">${esc(u.contact||'')}</span></div></div>
+      <div class="bio">${esc(u.bio||'（這個人還沒填簡介）')}</div>
+      <div class="flex"><button class="btn btn-g" onclick="viewMember('${u.id}')">看簡介</button>${me&&me.id!==u.id?`<button class="btn btn-p" onclick="mentionUser('${esc(u.user)}')">在聊天室 @他</button>`:''}${me&&me.id===u.id?`<button class="btn btn-g" onclick="goTab('account')">編輯我的簡介</button>`:''}</div>
+      <div id="memberBio-${u.id}" class="hidden small" style="white-space:pre-wrap"></div>
+    </div></div>`;
+  }).join('')||'<p class="muted">尚無成員</p>';
+}
+function viewMember(id){
+  const u=(getUsers()||[]).find(x=>x.id===id); const el=document.getElementById('memberBio-'+id); if(!u||!el)return;
+  const orders=(getO()||[]).filter(o=>o.buyerId===id).length;
+  el.classList.toggle('hidden');
+  el.innerHTML=`<b>${esc(u.name)}</b> (@${esc(u.user)})｜${esc(roleLabel(u))}｜開單 ${orders} 筆｜註冊 ${esc(u.created)}<br>${esc(u.bio||'（尚未填寫簡介）')}${u.contact?`<br>聯絡：${esc(u.contact)}`:''}`;
+}
+function mentionUser(user){goTab('chatroom');const inp=$('roomInput');if(inp){inp.value='@'+user+' ';inp.focus()}}
+
 // chatroom
 function renderRoom(){
   const me=getSessionUser(); const box=$('roomBox'); const hint=$('chatUserHint'); const meta=$('roomMeta');
@@ -473,7 +552,7 @@ function renderRoom(){
     const isSys=m.userId==='sys';
     const txt=esc(m.text).replace(/@([A-Za-z0-9_\u4e00-\u9fff]+)/g,'<span class="mention">@$1</span>');
     if(isSys)return `<div class="sys">${txt}<br><span class="small">${esc(m.time)}</span></div>`;
-    return `<div class="msg ${mine?'me':'other'}"><b>${esc(m.name)}</b> <span class="kbd">@${esc(m.user)}</span>${m.role==='admin'?' <span class="status s-管理員">管理員</span>':''}<br>${txt}<br><span class="small">${esc(m.time)}</span>${canDel?` <button class="btn btn-g" style="padding:2px 8px;font-size:11px" onclick="deleteRoomMsg('${m.id}')">刪除</button>`:''}</div>`;
+    return `<div class="msg ${mine?'me':'other'}">${avatarHTML({avatar:m.avatar,avatarUrl:m.avatarUrl,avatarFile:m.avatarFile},'av-sm')} <b>${esc(m.name)}</b> <span class="kbd">@${esc(m.user)}</span>${m.role==='admin'?' <span class="status s-管理員">管理員</span>':''}<br>${txt}<br><span class="small">${esc(m.time)}</span>${canDel?` <button class="btn btn-g" style="padding:2px 8px;font-size:11px" onclick="deleteRoomMsg('${m.id}')">刪除</button>`:''}</div>`;
   }).join('')||'<div class="sys">尚無訊息，來說第一句吧！</div>';
   box.scrollTop=99999;
 }
@@ -481,7 +560,7 @@ function sendRoomMsg(){
   const me=getSessionUser(); if(!me){toast('請先登入/註冊商城帳號');goTab('account');return}
   if(isBlocked(me)){toast('你的帳號已被封鎖，無法發言');return}
   const inp=$('roomInput'); const text=inp.value.trim(); if(!text){toast('請輸入訊息');return}
-  const msgs=getChat(); msgs.push({id:'c_'+Date.now(),userId:me.id,user:me.user,name:me.name,role:roleLabel(me),text,time:now()});
+  const msgs=getChat(); msgs.push({id:'c_'+Date.now(),userId:me.id,user:me.user,name:me.name,role:roleLabel(me),avatar:me.avatar||'',avatarUrl:me.avatarUrl||'',avatarFile:me.avatarFile||'',bio:me.bio||'',text,time:now()});
   setChat(msgs); inp.value=''; renderRoom();
 }
 function deleteRoomMsg(id){
@@ -517,11 +596,11 @@ function renderAdmin(){
   if(_q)_users=_users.filter(u=>u.user.includes(_q)||u.name.toLowerCase().includes(_q));
   if(_fs==='正常')_users=_users.filter(u=>!isBlocked(u)); if(_fs==='已封鎖')_users=_users.filter(u=>isBlocked(u)); if(_fs==='管理員')_users=_users.filter(u=>isAdminUser(u)); if(_fs==='使用者')_users=_users.filter(u=>!isAdminUser(u));
   if($('userCount'))$('userCount').textContent=`（顯示 ${_users.length} 個）`;
-  const au=$('adminUsers'); if(au)au.innerHTML=_users.map(u=>{const c=_orders.filter(o=>o.buyerId===u.id).length;const blk=isBlocked(u);const isDemo=u.id==='u_demo';const adm=isAdminUser(u);return `<div class="order" ${blk?'style="opacity:.75;border-color:#ef444488"':''}><div><b>${esc(u.name)}</b> <span class="kbd">@${esc(u.user)}</span> ${blk?'<span class="status s-已封鎖">已封鎖</span>':'<span class="status s-正常">正常</span>'}${adm?' <span class="status s-管理員">🛡️ 管理員</span>':' <span class="tag">使用者</span>'}${isDemo?' <span class="tag">示範</span>':''}<br><span class="small">${esc(u.contact||'無聯絡方式')}・註冊：${esc(u.created)}・開單 ${c} 筆${blk?`<br>🚫 封鎖原因：${esc(blockReason(u))} ${u.blockedAt?`・${esc(u.blockedAt)}`:''}`:''}</span></div><div class="flex">${blk?`<button class="btn btn-g" onclick="unblockUser('${u.id}')">解除封鎖</button>`:`<button class="btn btn-bad" onclick="blockUser('${u.id}')">封鎖</button>`}${adm?`<button class="btn btn-g" onclick="demoteUser('${u.id}')">降為使用者</button>`:`<button class="btn btn-p" onclick="promoteUser('${u.id}')">升為管理員</button>`}<button class="btn btn-g" onclick="viewUserOrders('${u.id}')">看訂單</button><button class="btn btn-bad" onclick="deleteUser('${u.id}')" ${isDemo?'disabled title="示範帳號不可刪除"':''}>刪除帳號</button></div></div>`}).join('')||'<p class="muted">尚無符合的帳號</p>';
+  const au=$('adminUsers'); if(au)au.innerHTML=_users.map(u=>{const c=_orders.filter(o=>o.buyerId===u.id).length;const blk=isBlocked(u);const isDemo=u.id==='u_demo';const adm=isAdminUser(u);return `<div class="order" ${blk?'style="opacity:.75;border-color:#ef444488"':''}><div>${avatarHTML(u,'av-sm')} <b>${esc(u.name)}</b> <span class="kbd">@${esc(u.user)}</span> ${blk?'<span class="status s-已封鎖">已封鎖</span>':'<span class="status s-正常">正常</span>'}${adm?' <span class="status s-管理員">🛡️ 管理員</span>':' <span class="tag">使用者</span>'}${isDemo?' <span class="tag">示範</span>':''}<br><span class="small">${esc(u.contact||'無聯絡方式')}・註冊：${esc(u.created)}・開單 ${c} 筆${u.bio?`<br>📝 ${esc(u.bio.slice(0,60))}${u.bio.length>60?'…':''}`:''}${blk?`<br>🚫 封鎖原因：${esc(blockReason(u))} ${u.blockedAt?`・${esc(u.blockedAt)}`:''}`:''}</span></div><div class="flex">${blk?`<button class="btn btn-g" onclick="unblockUser('${u.id}')">解除封鎖</button>`:`<button class="btn btn-bad" onclick="blockUser('${u.id}')">封鎖</button>`}${adm?`<button class="btn btn-g" onclick="demoteUser('${u.id}')">降為使用者</button>`:`<button class="btn btn-p" onclick="promoteUser('${u.id}')">升為管理員</button>`}<button class="btn btn-g" onclick="viewUserOrders('${u.id}')">看訂單</button><button class="btn btn-bad" onclick="deleteUser('${u.id}')" ${isDemo?'disabled title="示範帳號不可刪除"':''}>刪除帳號</button></div></div>`}).join('')||'<p class="muted">尚無符合的帳號</p>';
   $('adminProducts').innerHTML=ps.map(p=>`<div class="order"><div><b>${esc(p.name)}</b> — ${esc(priceShow(p.price))} ${p.on==1?'🟢上架中':'🔴已下架'}<br><span class="small">${esc(p.desc||'')}</span></div><div class="flex"><button class="btn btn-g" onclick="toggleP('${p.id}')">${p.on==1?'下架':'上架'}</button><button class="btn btn-g" onclick="delP('${p.id}')">刪除</button></div></div>`).join('');
   const f=$('filterStatus').value; const all=getO(); const list=f?all.filter(o=>o.status===f):all;
   $('orderCount').textContent=`（共 ${all.length} 單）`;
-  $('adminOrders').innerHTML=list.map(o=>`<div class="order"><div><b>👤 ${esc(o.buyer)}${o.buyerUser?` <span class="kbd">@${esc(o.buyerUser)}</span>`:''}</b> <span class="small">${esc(o.contact)}</span><br><b>${esc(o.productName)}</b> x${o.qty} = ${esc(o.total)}<br><span class="small">${o.id}・${esc(o.time)}・備註：${esc(o.note||'無')}・留言${o.messages.length}則</span></div><div class="flex"><span class="status s-${o.status}">${o.status}</span><select onchange="setStatus('${o.id}',this.value)">${['待處理','已確認','已完成','已取消'].map(st=>`<option ${o.status===st?'selected':''}>${st}</option>`).join('')}</select><button class="btn btn-p" onclick="goChannel('${o.id}')">勘單→私人頻道</button><button class="btn btn-g" onclick="delO('${o.id}')">刪除</button></div></div>`).join('')||'<p class="muted">還沒有人開單，把連結分享出去吧！</p>';
+  $('adminOrders').innerHTML=list.map(o=>`<div class="order"><div>${avatarHTML((getUsers()||[]).find(x=>x.id===o.buyerId)||{name:o.buyer},'av-sm')} <b>${esc(o.buyer)}${o.buyerUser?` <span class="kbd">@${esc(o.buyerUser)}</span>`:''}</b> <span class="small">${esc(o.contact)}</span><br><b>${esc(o.productName)}</b> x${o.qty} = ${esc(o.total)}<br><span class="small">${o.id}・${esc(o.time)}・備註：${esc(o.note||'無')}・留言${o.messages.length}則</span></div><div class="flex"><span class="status s-${o.status}">${o.status}</span><select onchange="setStatus('${o.id}',this.value)">${['待處理','已確認','已完成','已取消'].map(st=>`<option ${o.status===st?'selected':''}>${st}</option>`).join('')}</select><button class="btn btn-p" onclick="goChannel('${o.id}')">勘單→私人頻道</button><button class="btn btn-g" onclick="delO('${o.id}')">刪除</button></div></div>`).join('')||'<p class="muted">還沒有人開單，把連結分享出去吧！</p>';
 }
 function promoteUser(id){
   if(!canManageUsers()){toast('只有老闆/管理員可以升管理員');return}
@@ -588,6 +667,7 @@ function resetDemo(){if(!confirm('重置為示範商品並清空訂單與所有�
 
 renderShop();
 renderAccount();
+buildAvatarGrid('r_avatarGrid','👻','pickRegAvatar');
 try{renderRoom()}catch(e){}
 $('l_pass')?.addEventListener('keydown',e=>{if(e.key==='Enter')loginAccount()});
 </script>
