@@ -62,6 +62,9 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:30px}
 .flex{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .s-已封鎖{background:#ef444433;color:#fca5a5;border:1px solid #ef444466}
 .s-管理員{background:#f59e0b33;color:#fbbf24;border:1px solid #f59e0b88}
+.search-mark{background:#f59e0b;color:#111;padding:0 2px;border-radius:4px;font-weight:900}
+.chip{border:1px solid var(--line);background:#0d1226;color:var(--txt);padding:7px 12px;border-radius:99px;cursor:pointer;font-weight:700;font-size:13px}
+.chip.active{background:var(--acc);border-color:var(--acc)}
 .av{width:44px;height:44px;border-radius:50%;display:inline-grid;place-items:center;font-size:24px;background:#232b52;border:2px solid var(--line);overflow:hidden;flex:0 0 auto;vertical-align:middle}
 .av img{width:100%;height:100%;object-fit:cover}
 .av-sm{width:28px;height:28px;font-size:16px}
@@ -218,6 +221,14 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:30px}
     <div class="panel">
       <h2 style="margin:0">👥 商城成員簡介牆</h2>
       <p class="muted">每個人的頭像、名字、簡介都顯示在這裡，登入後可按「看簡介」私聊開單的人。</p>
+      <div class="flex">
+        <input id="q_member" placeholder="🔍 搜尋名字 / @帳號 / 簡介關鍵字…" style="max-width:340px" oninput="renderMembers()">
+        <select id="filterMemberRole" onchange="renderMembers()" style="max-width:160px;width:auto"><option value="">全部身分</option><option value="admin">管理員</option><option value="user">一般使用者</option></select>
+        <select id="filterMemberBio" onchange="renderMembers()" style="max-width:180px;width:auto"><option value="">全部</option><option value="hasbio">有填簡介</option><option value="nobio">尚未填簡介</option></select>
+        <button class="btn btn-g" onclick="clearMemberSearch()">清除</button>
+        <span class="small" id="memberCount"></span>
+      </div>
+      <div class="flex" style="margin-top:8px" id="memberHotTags"></div>
       <div class="row" id="memberWall"></div>
     </div>
   </section>
@@ -518,20 +529,54 @@ function sendMsg(){
 $('chatInput')?.addEventListener('keydown',e=>{if(e.key==='Enter')sendMsg()});
 
 // members wall
+function highlightText(text,q){
+  const s=String(text??''); if(!q)return esc(s);
+  const e=esc(s), eq=esc(q); const idx=e.toLowerCase().indexOf(eq.toLowerCase());
+  if(idx<0)return e;
+  let out='', pos=0, low=e.toLowerCase(), needle=eq.toLowerCase();
+  while(true){const i=low.indexOf(needle,pos); if(i<0)break; out+=e.slice(pos,i)+'<span class="search-mark">'+e.slice(i,i+needle.length)+'</span>'; pos=i+needle.length; if(pos>=e.length)break}
+  out+=e.slice(pos); return out;
+}
+function clearMemberSearch(){
+  const a=$('q_member'); if(a)a.value=''; const b=$('filterMemberRole'); if(b)b.value=''; const c=$('filterMemberBio'); if(c)c.value='';
+  renderMembers(); if(a)a.focus();
+}
 function renderMembers(){
   const wall=$('memberWall'); if(!wall)return;
-  const users=(getUsers()||[]).filter(u=>!isBlocked(u));
+  const q=(document.getElementById('q_member')?.value||'').trim().toLowerCase();
+  const roleF=document.getElementById('filterMemberRole')?.value||'';
+  const bioF=document.getElementById('filterMemberBio')?.value||'';
+  let users=(getUsers()||[]).filter(u=>!isBlocked(u));
+  const total=users.length;
+  if(roleF==='admin')users=users.filter(u=>isAdminUser(u));
+  if(roleF==='user')users=users.filter(u=>!isAdminUser(u));
+  if(bioF==='hasbio')users=users.filter(u=>(u.bio||'').trim());
+  if(bioF==='nobio')users=users.filter(u=>!(u.bio||'').trim());
+  if(q)users=users.filter(u=>(u.name+' @'+u.user+' '+(u.bio||'')+' '+(u.contact||'')).toLowerCase().includes(q));
+  // 管理員排前面，其餘照註冊新舊
+  users.sort((a,b)=>(isAdminUser(b)-isAdminUser(a)));
+  const hot=$('memberHotTags');
+  if(hot){
+    const tags=['遊戲','代儲','學生','管理員'];
+    hot.innerHTML='<span class="small">熱門：</span>'+tags.map(tg=>`<button class="chip" onclick="setMemberSearch('${tg}')">${tg}</button>`).join('');
+  }
+  const cnt=$('memberCount'); if(cnt)cnt.textContent=q||roleF||bioF?`找到 ${users.length} / ${total} 人`:`共 ${total} 人`;
   const me=getSessionUser();
+  if(!users.length){
+    wall.innerHTML=`<div class="panel" style="margin-top:0"><b>🔍 找不到符合「${esc(q||'目前條件')}」的成員</b><p class="muted">換個關鍵字，或按清除看全部 ${total} 人。</p><button class="btn btn-p" onclick="clearMemberSearch()">清除搜尋</button></div>`;
+    return;
+  }
   wall.innerHTML=users.map(u=>{
     const adm=isAdminUser(u);
     return `<div class="card"><div class="bd">
-      <div class="flex">${avatarHTML(u,'av-lg')}<div><b>${esc(u.name)}</b> ${adm?'<span class="status s-管理員">🛡️ 管理員</span>':''}<br><span class="kbd">@${esc(u.user)}</span><br><span class="small">${esc(u.contact||'')}</span></div></div>
-      <div class="bio">${esc(u.bio||'（這個人還沒填簡介）')}</div>
+      <div class="flex">${avatarHTML(u,'av-lg')}<div><b>${highlightText(u.name,q)}</b> ${adm?'<span class="status s-管理員">🛡️ 管理員</span>':''}<br><span class="kbd">@${highlightText(u.user,q)}</span><br><span class="small">${highlightText(u.contact||'',q)}</span></div></div>
+      <div class="bio">${u.bio?highlightText(u.bio,q):'（這個人還沒填簡介）'}</div>
       <div class="flex"><button class="btn btn-g" onclick="viewMember('${u.id}')">看簡介</button>${me&&me.id!==u.id?`<button class="btn btn-p" onclick="mentionUser('${esc(u.user)}')">在聊天室 @他</button>`:''}${me&&me.id===u.id?`<button class="btn btn-g" onclick="goTab('account')">編輯我的簡介</button>`:''}</div>
       <div id="memberBio-${u.id}" class="hidden small" style="white-space:pre-wrap"></div>
     </div></div>`;
-  }).join('')||'<p class="muted">尚無成員</p>';
+  }).join('');
 }
+function setMemberSearch(v){const inp=document.getElementById('q_member');if(inp)inp.value=v;renderMembers()}
 function viewMember(id){
   const u=(getUsers()||[]).find(x=>x.id===id); const el=document.getElementById('memberBio-'+id); if(!u||!el)return;
   const orders=(getO()||[]).filter(o=>o.buyerId===id).length;
